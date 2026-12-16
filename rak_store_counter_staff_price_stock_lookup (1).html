@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAK Store — Counter Staff Price & Stock Lookup</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Hide scrollbars on horizontal category pills while preserving touch scrolling */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Sticky Top App Header -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-base shrink-0 shadow-inner">
+          R
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-sm sm:text-base tracking-tight truncate">RAK Store Staff</h1>
+            <span id="modeBadge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 shrink-0">
+              Demo Mode
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 truncate">rakstore.in/staff • Counter Price Guide</p>
+        </div>
+      </div>
+
+      <!-- Header Action Buttons -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Download Standalone HTML Button -->
+        <button
+          onclick="downloadStandaloneHTML()"
+          title="Download standalone staff.html file"
+          class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer shadow-sm"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+          </svg>
+          <span class="hidden sm:inline">Download HTML</span>
+          <span class="sm:hidden">Save</span>
+        </button>
+
+        <!-- API Settings Button -->
+        <button
+          onclick="openSettingsModal()"
+          title="Configure Google Apps Script API URL"
+          class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 transition cursor-pointer border border-slate-700"
+          aria-label="API Settings"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
+
+        <!-- Lock Counter Button (Visible when unlocked) -->
+        <button
+          id="lockBtn"
+          onclick="lockApp()"
+          class="hidden flex items-center gap-1 bg-rose-600/90 hover:bg-rose-500 active:scale-95 text-white text-xs font-semibold px-2.5 py-2 rounded-xl transition cursor-pointer"
+          title="Lock Counter Screen"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0110 0v4" />
+          </svg>
+          <span class="hidden sm:inline">Lock</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification Banner (Replaces alert()) -->
+  <div id="toastBanner" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-sm w-[92%] bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center justify-between gap-3">
+    <span id="toastMessage">Action completed</span>
+    <button onclick="hideToast()" class="text-slate-400 hover:text-white font-bold px-1">✕</button>
+  </div>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-5">
+
+    <!-- 1. PIN-PROTECTED ACCESS GATE -->
+    <section id="pinGate" class="max-w-md mx-auto mt-6 sm:mt-12">
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 sm:p-8 text-center">
+        <div class="w-14 h-14 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center mx-auto mb-4 border border-blue-100">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0110 0v4" />
+          </svg>
+        </div>
+
+        <h2 class="text-xl font-extrabold text-slate-900">Counter Staff Access</h2>
+        <p class="text-sm text-slate-500 mt-1">
+          Enter 4-digit store PIN to inspect purchase costs, minimum floor prices, and GST slabs.
+        </p>
+
+        <div class="mt-6">
+          <input
+            type="password"
+            id="pinInput"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="••••"
+            aria-label="Enter Store PIN"
+            class="w-48 text-center text-2xl font-extrabold tracking-[0.45em] py-3 px-4 rounded-2xl border-2 border-slate-300 focus:border-blue-600 focus:outline-none bg-slate-50 text-slate-900 transition"
+          />
+        </div>
+
+        <p id="pinError" class="text-xs font-semibold text-rose-600 mt-2.5 min-h-[18px]"></p>
+
+        <button
+          id="unlockBtn"
+          onclick="handleUnlock()"
+          class="mt-3 w-full bg-blue-700 hover:bg-blue-600 active:scale-[0.99] text-white font-bold py-3.5 px-6 rounded-2xl shadow-sm transition cursor-pointer text-sm sm:text-base"
+        >
+          Unlock Counter Lookup
+        </button>
+
+        <!-- Demo Preview Helper Box -->
+        <div class="mt-6 bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 text-left">
+          <div class="flex items-start gap-2.5">
+            <span class="text-blue-600 font-bold text-sm mt-0.5">ℹ️</span>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              <strong class="text-slate-800">Demo Preview PIN: <code class="bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold">2026</code></strong><br />
+              Works offline immediately with 10 sample RAK Store SKUs, or tap the <strong class="text-slate-800">Settings gear</strong> above to connect your live Google Apps Script Web App URL.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. COUNTER LOOKUP DASHBOARD -->
+    <section id="dashboardView" class="hidden space-y-4">
+
+      <!-- Search & Quick Filter Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-4 space-y-3">
+        <div class="relative">
+          <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8" />
+            <path stroke-linecap="round" d="M21 21l-4.35-4.35" />
+          </svg>
+          <input
+            type="search"
+            id="searchInput"
+            oninput="renderInventory()"
+            placeholder="Search item name, brand, category, or SKU..."
+            class="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white focus:outline-none text-sm sm:text-base font-medium text-slate-900 transition"
+          />
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- Summary Status Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs sm:text-sm">
+        <div class="flex items-center gap-3">
+          <span id="countSummary" class="font-semibold text-slate-700">Showing 10 items</span>
+          <span id="lowStockSummary" class="hidden px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-xs">
+            0 Low Stock
+          </span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-xs text-slate-400 hidden sm:inline">Overhead hurdle: ₹24,500/mo</span>
+          <button
+            onclick="refreshInventory()"
+            class="inline-flex items-center gap-1 text-blue-700 hover:text-blue-800 font-bold cursor-pointer py-1 px-2 rounded-lg hover:bg-blue-50 transition"
+          >
+            <svg id="refreshIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.64 18.36A9 9 0 0020.49 15M18.36 5.64A9 9 0 003.51 9" />
+            </svg>
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <!-- Product Cards Container -->
+      <div id="inventoryGrid" class="space-y-3 pb-10">
+        <!-- Rendered dynamically via JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 3. API & DATA SOURCE SETTINGS MODAL -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900">Data Source & API Settings</h3>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg font-bold text-lg cursor-pointer">✕</button>
+      </div>
+
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Connect your deployed <strong>Google Apps Script Web App URL</strong> to fetch live inventory and purchase prices from your Google Sheet, or keep it blank to run in offline Demo Mode.
+      </p>
+
+      <div class="space-y-2">
+        <label for="apiUrlInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700">
+          Apps Script Web App URL (<code class="text-blue-700">/exec</code>)
+        </label>
+        <input
+          type="url"
+          id="apiUrlInput"
+          placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+          class="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none bg-slate-50 font-mono"
+        />
+      </div>
+
+      <div class="bg-blue-50 border border-blue-100 rounded-2xl p-3 text-xs text-blue-900 space-y-1">
+        <p class="font-bold">💡 Tip for Deployment:</p>
+        <p class="text-blue-800">
+          After saving your live URL here, tap <strong>Download HTML</strong> in the top header to export a ready-to-upload <code class="font-mono bg-white px-1 rounded">staff.html</code> with your API URL pre-configured!
+        </p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2 pt-2">
+        <button
+          onclick="saveApiSettings()"
+          class="flex-1 bg-blue-700 hover:bg-blue-600 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition cursor-pointer"
+        >
+          Save & Connect Live API
+        </button>
+        <button
+          onclick="switchToDemoMode()"
+          class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2.5 px-4 rounded-xl text-sm transition cursor-pointer"
+        >
+          Use Demo Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * DEFAULT_EMBEDDED_API_URL:
+     * When left empty (''), the app automatically uses the 10 realistic RAK Store SKUs below
+     * with Demo PIN '2026'. When you paste your Apps Script URL in Settings and click
+     * "Download HTML", the downloaded file embeds your URL right here.
+     */
+    const DEFAULT_EMBEDDED_API_URL = '';
+    const DEMO_PIN = '2026';
+
+    const CATEGORIES = ['All', 'Badminton', 'Cricket', 'Footwear', 'Fitness', 'Indoor', 'Services'];
+    let selectedCategory = 'All';
+    let inventoryItems = [];
+
+    // 10 Realistic RAK Store Sample SKUs matching the Master Inventory & Pricing Engine
+    const SAMPLE_RAK_INVENTORY = [
+      {
+        sku_id: 'RAK-BD-001',
+        name: 'Yonex Astrox Attack 10 DG Graphite Racket',
+        category: 'Badminton',
+        brand: 'Yonex',
+        hsn: '9506',
+        stock_qty: 8,
+        stock_status: 'In Stock',
+        mrp: 3590,
+        offer_price: 2590,
+        velocity: 'Standard',
+        base_cost_excl_gst: 1750,
+        gst_pct: 0.05,
+        landed_cost_incl_gst: 1838,
+        min_floor_price: 2132,
+        net_profit_per_unit: 437,
+        ai_note: 'High-demand intermediate racket; bundle with ₹150 BG-65 stringing for easy upsell.'
+      },
+      {
+        sku_id: 'RAK-BD-002',
+        name: 'Yonex Mavis 350 Nylon Shuttlecock (Tube of 6)',
+        category: 'Badminton',
+        brand: 'Yonex',
+        hsn: '9506',
+        stock_qty: 24,
+        stock_status: 'In Stock',
+        mrp: 1150,
+        offer_price: 960,
+        velocity: 'Fast-Moving',
+        base_cost_excl_gst: 740,
+        gst_pct: 0.05,
+        landed_cost_incl_gst: 777,
+        min_floor_price: 870,
+        net_profit_per_unit: 85,
+        ai_note: 'Traffic-builder consumable: keep competitive at ₹960; never go below ₹870 floor.'
+      },
+      {
+        sku_id: 'RAK-CR-003',
+        name: 'SG Club White Alum Tanned Leather Cricket Ball',
+        category: 'Cricket',
+        brand: 'SG',
+        hsn: '9506',
+        stock_qty: 15,
+        stock_status: 'In Stock',
+        mrp: 649,
+        offer_price: 520,
+        velocity: 'Fast-Moving',
+        base_cost_excl_gst: 390,
+        gst_pct: 0.05,
+        landed_cost_incl_gst: 410,
+        min_floor_price: 459,
+        net_profit_per_unit: 58,
+        ai_note: 'Weekend tournament staple; offer 3-ball club pack at ₹1,500 (₹500/ball) above floor.'
+      },
+      {
+        sku_id: 'RAK-CR-004',
+        name: 'SS Ton Reserve Edition English Willow Bat (SH)',
+        category: 'Cricket',
+        brand: 'SS',
+        hsn: '9506',
+        stock_qty: 3,
+        stock_status: 'Low Stock',
+        mrp: 9800,
+        offer_price: 7850,
+        velocity: 'Slow-Moving',
+        base_cost_excl_gst: 5200,
+        gst_pct: 0.05,
+        landed_cost_incl_gst: 5460,
+        min_floor_price: 6552,
+        net_profit_per_unit: 1236,
+        ai_note: 'High-ticket slow mover; include complimentary machine knocking & scuff sheet at ₹7,850.'
+      },
+      {
+        sku_id: 'RAK-FW-005',
+        name: 'TenxU Cricklite Rubber Studs Cricket Shoes',
+        category: 'Footwear',
+        brand: 'TenxU',
+        hsn: '6404',
+        stock_qty: 6,
+        stock_status: 'In Stock',
+        mrp: 1999,
+        offer_price: 1595,
+        velocity: 'Standard',
+        base_cost_excl_gst: 1050,
+        gst_pct: 0.05,
+        landed_cost_incl_gst: 1103,
+        min_floor_price: 1279,
+        net_profit_per_unit: 301,
+        ai_note: '5% GST slab applies (footwear under ₹2,500); strong margin headroom for ₹100 counter discount.'
+      },
+      {
+        sku_id: 'RAK-SV-006',
+        name: 'Badminton Racket Gutting / Stringing (BG-65)',
+        category: 'Services',
+        brand: 'Yonex',
+        hsn: '9506',
+        stock_qty: 40,
+        stock_status: 'In Stock',
+        mrp: 650,
+        offer_price: 550,
+        velocity: 'Fast-Moving',
+        base_cost_excl_gst: 310,
+        gst_pct: 0.05,
+        landed_cost_incl_gst: 326,
+        min_floor_price: 365,
+        net_profit_per_unit: 177,
+        ai_note: 'High-margin repeat service driving weekly footfall; log desired tension (22–28 lbs) in Swipe.'
+      },
+      {
+        sku_id: 'RAK-FT-007',
+        name: 'Boldfit Anti-Skid EVA Yoga & Exercise Mat (6mm)',
+        category: 'Fitness',
+        brand: 'Boldfit',
+        hsn: '3926',
+        stock_qty: 12,
+        stock_status: 'In Stock',
+        mrp: 999,
+        offer_price: 695,
+        velocity: 'Standard',
+        base_cost_excl_gst: 410,
+        gst_pct: 0.18,
+        landed_cost_incl_gst: 484,
+        min_floor_price: 561,
+        net_profit_per_unit: 113,
+        ai_note: '18% GST slab item; keep strictly above ₹561 floor to protect margin after output tax.'
+      },
+      {
+        sku_id: 'RAK-IN-008',
+        name: 'Super Striker Tournament Ply Carrom Board (32")',
+        category: 'Indoor',
+        brand: 'Synco',
+        hsn: '9504',
+        stock_qty: 2,
+        stock_status: 'Low Stock',
+        mrp: 3200,
+        offer_price: 2550,
+        velocity: 'Slow-Moving',
+        base_cost_excl_gst: 1580,
+        gst_pct: 0.18,
+        landed_cost_incl_gst: 1864,
+        min_floor_price: 2237,
+        net_profit_per_unit: 265,
+        ai_note: '18% GST indoor board; bundle acrylic coins + boric powder at ₹2,650 to boost ticket size.'
+      },
+      {
+        sku_id: 'RAK-FT-009',
+        name: 'High-Speed Bearing Steel Skipping Rope',
+        category: 'Fitness',
+        brand: 'Strauss',
+        hsn: '9506',
+        stock_qty: 18,
+        stock_status: 'In Stock',
+        mrp: 499,
+        offer_price: 345,
+        velocity: 'Fast-Moving',
+        base_cost_excl_gst: 210,
+        gst_pct: 0.05,
+        landed_cost_incl_gst: 221,
+        min_floor_price: 247,
+        net_profit_per_unit: 93,
+        ai_note: 'Easy checkout counter add-on for cricket & badminton academy students.'
+      },
+      {
+        sku_id: 'RAK-FT-010',
+        name: 'PVC Hex Dumbbell Pair (5 kg × 2 = 10 kg)',
+        category: 'Fitness',
+        brand: 'Kore',
+        hsn: '9506',
+        stock_qty: 0,
+        stock_status: 'Out of Stock',
+        mrp: 1499,
+        offer_price: 1095,
+        velocity: 'Standard',
+        base_cost_excl_gst: 720,
+        gst_pct: 0.05,
+        landed_cost_incl_gst: 756,
+        min_floor_price: 877,
+        net_profit_per_unit: 208,
+        ai_note: 'Out of stock — reorder 6 pairs from local distributor before weekend home-gym rush.'
+      }
+    ];
+
+    function getActiveApiUrl() {
+      const stored = localStorage.getItem('rak_apps_script_url');
+      if (stored !== null) return stored.trim();
+      return DEFAULT_EMBEDDED_API_URL.trim();
+    }
+
+    function updateModeBadge() {
+      const badge = document.getElementById('modeBadge');
+      const url = getActiveApiUrl();
+      if (url) {
+        badge.textContent = 'Live Sheets API';
+        badge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0';
+      } else {
+        badge.textContent = 'Demo Preview';
+        badge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 shrink-0';
+      }
+    }
+
+    // Initialize App on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      updateModeBadge();
+      renderCategoryPills();
+
+      const savedPin = sessionStorage.getItem('rak_staff_pin');
+      if (savedPin) {
+        document.getElementById('pinInput').value = savedPin;
+        handleUnlock(true);
+      }
+
+      document.getElementById('pinInput').addEventListener('keyup', (e) => {
+        if (e.key === 'Enter') handleUnlock();
+      });
+    });
+
+    async function handleUnlock(silent = false) {
+      const pin = document.getElementById('pinInput').value.trim();
+      const errEl = document.getElementById('pinError');
+      const btn = document.getElementById('unlockBtn');
+
+      if (!pin) {
+        errEl.textContent = 'Please enter your 4-digit store PIN.';
+        return;
+      }
+
+      const apiUrl = getActiveApiUrl();
+      btn.disabled = true;
+      btn.textContent = 'Verifying Access...';
+      errEl.textContent = '';
+
+      try {
+        if (!apiUrl) {
+          // Offline Demo Mode validation
+          if (pin === DEMO_PIN) {
+            sessionStorage.setItem('rak_staff_pin', pin);
+            inventoryItems = [...SAMPLE_RAK_INVENTORY];
+            showDashboard();
+            if (!silent) showToast('Unlocked in Demo Preview Mode (10 sample SKUs)');
+          } else {
+            errEl.textContent = 'Invalid Demo PIN. Try 2026 or configure your live API URL.';
+            sessionStorage.removeItem('rak_staff_pin');
+          }
+        } else {
+          // Live Google Apps Script API validation
+          const response = await fetch(`${apiUrl}?action=staff_lookup&pin=${encodeURIComponent(pin)}`);
+          const data = await response.json();
+
+          if (data.status === 'success') {
+            sessionStorage.setItem('rak_staff_pin', pin);
+            inventoryItems = data.items || [];
+            showDashboard();
+            if (!silent) showToast(`Connected to Live Sheet (${inventoryItems.length} SKUs)`);
+          } else {
+            errEl.textContent = data.message || 'Incorrect Store PIN.';
+            sessionStorage.removeItem('rak_staff_pin');
+          }
+        }
+      } catch (err) {
+        errEl.textContent = 'Could not reach Apps Script URL. Check deployment permissions or switch to Demo Mode.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Unlock Counter Lookup';
+      }
+    }
+
+    function showDashboard() {
+      document.getElementById('pinGate').classList.add('hidden');
+      document.getElementById('dashboardView').classList.remove('hidden');
+      document.getElementById('lockBtn').classList.remove('hidden');
+      renderInventory();
+    }
+
+    function lockApp() {
+      sessionStorage.removeItem('rak_staff_pin');
+      inventoryItems = [];
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinError').textContent = '';
+      document.getElementById('dashboardView').classList.add('hidden');
+      document.getElementById('lockBtn').classList.add('hidden');
+      document.getElementById('pinGate').classList.remove('hidden');
+      showToast('Counter lookup screen locked');
+    }
+
+    async function refreshInventory() {
+      const icon = document.getElementById('refreshIcon');
+      icon.classList.add('animate-spin');
+      await handleUnlock(true);
+      setTimeout(() => icon.classList.remove('animate-spin'), 400);
+      showToast('Inventory & prices refreshed');
+    }
+
+    function renderCategoryPills() {
+      const container = document.getElementById('categoryPills');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const active = cat === selectedCategory;
+        const classes = active
+          ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+          : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200';
+        return `
+          <button
+            onclick="selectCategory('${cat}')"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold border transition whitespace-nowrap cursor-pointer ${classes}"
+          >
+            ${cat}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderCategoryPills();
+      renderInventory();
+    }
+
+    function renderInventory() {
+      const query = document.getElementById('searchInput').value.toLowerCase().trim();
+      const grid = document.getElementById('inventoryGrid');
+
+      const filtered = inventoryItems.filter(item => {
+        const matchesCat = selectedCategory === 'All' || String(item.category).toLowerCase() === selectedCategory.toLowerCase();
+        const matchesQuery = !query ||
+          String(item.name).toLowerCase().includes(query) ||
+          String(item.brand).toLowerCase().includes(query) ||
+          String(item.category).toLowerCase().includes(query) ||
+          String(item.sku_id).toLowerCase().includes(query);
+        return matchesCat && matchesQuery;
+      });
+
+      // Update summary counts
+      document.getElementById('countSummary').textContent = `Showing ${filtered.length} of ${inventoryItems.length} items`;
+      const lowOrOutCount = inventoryItems.filter(i => i.stock_status === 'Low Stock' || i.stock_status === 'Out of Stock').length;
+      const lowBadge = document.getElementById('lowStockSummary');
+      if (lowOrOutCount > 0) {
+        lowBadge.textContent = `${lowOrOutCount} Restock Alert${lowOrOutCount > 1 ? 's' : ''}`;
+        lowBadge.classList.remove('hidden');
+      } else {
+        lowBadge.classList.add('hidden');
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+            <p class="text-slate-700 font-bold text-base">No matching items found</p>
+            <p class="text-slate-500 text-xs mt-1">Try clearing your search filter or switching category pills.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const gstPercent = Math.round((Number(item.gst_pct) || 0) * 100);
+        const gstBadgeClass = gstPercent >= 18
+          ? 'bg-purple-100 text-purple-800 border-purple-200'
+          : 'bg-sky-100 text-sky-800 border-sky-200';
+
+        let stockClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
+        if (item.stock_status === 'Low Stock') stockClass = 'bg-amber-100 text-amber-800 border-amber-200';
+        if (item.stock_status === 'Out of Stock') stockClass = 'bg-rose-100 text-rose-800 border-rose-200';
+
+        const buyCost = Math.round(Number(item.landed_cost_incl_gst) || 0).toLocaleString('en-IN');
+        const floorPrice = Math.round(Number(item.min_floor_price) || 0).toLocaleString('en-IN');
+        const targetSell = Math.round(Number(item.offer_price) || 0).toLocaleString('en-IN');
+        const mrp = Math.round(Number(item.mrp) || 0).toLocaleString('en-IN');
+        const netProfit = Math.round(Number(item.net_profit_per_unit) || 0).toLocaleString('en-IN');
+
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs hover:border-slate-300 transition">
+            <!-- Top Row: Title + Stock Pill -->
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span class="text-[11px] font-mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">${escapeHtml(item.sku_id)}</span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-md border ${gstBadgeClass}">GST ${gstPercent}%</span>
+                  <span class="text-[11px] font-medium text-slate-500">• ${escapeHtml(item.brand)} • ${escapeHtml(item.category)}</span>
+                </div>
+                <h3 class="font-bold text-slate-900 text-sm sm:text-base leading-snug">${escapeHtml(item.name)}</h3>
+              </div>
+              <span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full border ${stockClass}">
+                ${escapeHtml(item.stock_status)} (${item.stock_qty})
+              </span>
+            </div>
+
+            <!-- 4-Column Counter Pricing Breakdown -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3.5 pt-3 border-t border-dashed border-slate-200">
+              <div class="bg-slate-50 rounded-xl p-2.5 text-center border border-slate-200/70">
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Buy (Incl GST)</span>
+                <span class="block text-sm sm:text-base font-extrabold text-slate-800 mt-0.5">₹${buyCost}</span>
+              </div>
+
+              <div class="bg-rose-50/80 rounded-xl p-2.5 text-center border border-rose-200">
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-rose-700">Min Floor</span>
+                <span class="block text-sm sm:text-base font-extrabold text-rose-700 mt-0.5">₹${floorPrice}</span>
+              </div>
+
+              <div class="bg-blue-50 rounded-xl p-2.5 text-center border-2 border-blue-500 shadow-2xs">
+                <span class="block text-[10px] font-extrabold uppercase tracking-wider text-blue-800">Target Sell</span>
+                <span class="block text-base sm:text-lg font-black text-blue-800 mt-0.5">₹${targetSell}</span>
+              </div>
+
+              <div class="bg-slate-50 rounded-xl p-2.5 text-center border border-slate-200/70">
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">MRP</span>
+                <span class="block text-sm sm:text-base font-bold text-slate-500 line-through mt-0.5">₹${mrp}</span>
+              </div>
+            </div>
+
+            <!-- Footer Row: Net Profit Pill + AI Counter Negotiation Tip -->
+            <div class="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg self-start shrink-0">
+                <span>Est. Net Profit:</span>
+                <span>+₹${netProfit}/unit</span>
+              </div>
+              ${item.ai_note ? `
+                <div class="text-xs text-slate-700 bg-amber-50/90 border border-amber-200/80 px-3 py-1.5 rounded-xl flex-1">
+                  <span class="font-bold text-amber-900">💡 Counter Tip:</span> ${escapeHtml(item.ai_note)}
+                </div>
+              ` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Settings Modal Controls
+    function openSettingsModal() {
+      document.getElementById('apiUrlInput').value = getActiveApiUrl();
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function saveApiSettings() {
+      const rawUrl = document.getElementById('apiUrlInput').value.trim();
+      if (rawUrl && !rawUrl.startsWith('https://script.google.com/')) {
+        showToast('Please enter a valid Google Apps Script https:// URL');
+        return;
+      }
+      localStorage.setItem('rak_apps_script_url', rawUrl);
+      updateModeBadge();
+      closeSettingsModal();
+      showToast(rawUrl ? 'Live Apps Script URL saved!' : 'Switched to Demo Mode');
+      if (sessionStorage.getItem('rak_staff_pin')) {
+        handleUnlock(true);
+      }
+    }
+
+    function switchToDemoMode() {
+      localStorage.setItem('rak_apps_script_url', '');
+      document.getElementById('apiUrlInput').value = '';
+      updateModeBadge();
+      closeSettingsModal();
+      showToast('Switched to Demo Preview Mode (PIN: 2026)');
+      if (sessionStorage.getItem('rak_staff_pin')) {
+        sessionStorage.setItem('rak_staff_pin', DEMO_PIN);
+        inventoryItems = [...SAMPLE_RAK_INVENTORY];
+        renderInventory();
+      }
+    }
+
+    // Standalone HTML Downloader (embeds any configured API URL so it's ready for Netlify)
+    function downloadStandaloneHTML() {
+      try {
+        const currentUrl = getActiveApiUrl();
+        let fullSource = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        if (currentUrl) {
+          fullSource = fullSource.replace(
+            /const DEFAULT_EMBEDDED_API_URL = '[^']*';/,
+            `const DEFAULT_EMBEDDED_API_URL = '${currentUrl.replace(/'/g, "\\'")}';`
+          );
+        }
+        const blob = new Blob([fullSource], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'staff.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(currentUrl ? 'Downloaded staff.html with your Live API URL!' : 'Downloaded standalone staff.html!');
+      } catch (e) {
+        showToast('Download blocked by browser sandbox — copy code from editor.');
+      }
+    }
+
+    // Toast Helper
+    let toastTimer;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastMessage').textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 3500);
+    }
+
+    function hideToast() {
+      document.getElementById('toastBanner').classList.add('hidden');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
