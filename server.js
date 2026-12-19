@@ -7,6 +7,7 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+const INDEX_HTML = path.join(__dirname, 'index.html');
 const STAFF_HTML = path.join(__dirname, 'staff.html');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
@@ -30,13 +31,17 @@ for (const [route, info] of ROOT_PUBLIC_FILES.entries()) {
 
 app.use(express.static(PUBLIC_DIR));
 
-app.get(['/', '/staff', '/staff.html', '/index.html'], (_req, res) => {
+app.get(['/staff', '/staff.html'], (_req, res) => {
   res.sendFile(STAFF_HTML);
+});
+
+app.get(['/', '/index.html'], (_req, res) => {
+  res.sendFile(INDEX_HTML);
 });
 
 app.use((req, res) => {
   if (req.method === 'GET') {
-    return res.sendFile(STAFF_HTML);
+    return res.sendFile(INDEX_HTML);
   }
   return res.status(404).send('Not Found');
 });
