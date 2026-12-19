@@ -1,14 +1,13 @@
-const CACHE_NAME = 'rak-staff-v1';
+const CACHE_NAME = 'rak-staff-v2';
 const PRECACHE_ASSETS = [
-  '/',
-  '/manifest.json',
-  '/favicon.ico',
-  '/favicon-32x32.png',
-  '/apple-touch-icon.png',
-  '/pwa-192x192.png',
-  '/pwa-512x512.png',
-  '/pwa-maskable-512x512.png',
-  '/assets/aistudio/WhatsApp_Image_2026-12-19_at_6.17.42_PM_5b714fc6.jpeg'
+  './staff.html',
+  './manifest.json',
+  './favicon.ico',
+  './favicon-32x32.png',
+  './apple-touch-icon.png',
+  './pwa-192x192.png',
+  './pwa-512x512.png',
+  './pwa-maskable-512x512.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -39,10 +38,10 @@ self.addEventListener('fetch', (event) => {
       fetch(request)
         .then((response) => {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('/', copy));
+          caches.open(CACHE_NAME).then((cache) => cache.put('./staff.html', copy));
           return response;
         })
-        .catch(() => caches.match('/'))
+        .catch(() => caches.match('./staff.html'))
     );
     return;
   }

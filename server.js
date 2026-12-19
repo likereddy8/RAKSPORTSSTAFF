@@ -8,13 +8,25 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const STAFF_HTML = path.join(__dirname, 'staff.html');
-
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
-app.get('/manifest.json', (_req, res) => {
-  res.type('application/manifest+json');
-  res.sendFile(path.join(PUBLIC_DIR, 'manifest.json'));
-});
+const ROOT_PUBLIC_FILES = new Map([
+  ['/manifest.json', { file: 'manifest.json', type: 'application/manifest+json' }],
+  ['/sw.js', { file: 'sw.js', type: 'text/javascript' }],
+  ['/favicon.ico', { file: 'favicon.ico', type: 'image/x-icon' }],
+  ['/favicon-32x32.png', { file: 'favicon-32x32.png', type: 'image/png' }],
+  ['/apple-touch-icon.png', { file: 'apple-touch-icon.png', type: 'image/png' }],
+  ['/pwa-192x192.png', { file: 'pwa-192x192.png', type: 'image/png' }],
+  ['/pwa-512x512.png', { file: 'pwa-512x512.png', type: 'image/png' }],
+  ['/pwa-maskable-512x512.png', { file: 'pwa-maskable-512x512.png', type: 'image/png' }]
+]);
+
+for (const [route, info] of ROOT_PUBLIC_FILES.entries()) {
+  app.get(route, (_req, res) => {
+    res.type(info.type);
+    res.sendFile(path.join(__dirname, info.file));
+  });
+}
 
 app.use(express.static(PUBLIC_DIR));
 
