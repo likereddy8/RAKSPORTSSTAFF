@@ -308,9 +308,15 @@
           throw new Error(payload.message || 'Catalog unavailable');
         }
 
-        // Sanitize strictly to public storefront fields only
+        // Sanitize strictly to public storefront fields only and exclude summary rows
         catalogItems = rawItems
-          .filter((item) => item && item.name)
+          .filter((item) => {
+            if (!item || !item.name) return false;
+            const name = String(item.name).trim();
+            const sku = String(item.sku_id || '').trim().toUpperCase();
+            if (!name || name === '-' || sku.includes('TOTAL') || sku.includes('AVERAGE')) return false;
+            return true;
+          })
           .map((item) => ({
             sku_id: String(item.sku_id || '').trim(),
             name: String(item.name || '').trim(),
@@ -319,7 +325,7 @@
             stock_status: String(item.stock_status || 'In Stock').trim(),
             mrp: Number(item.mrp) || 0,
             offer_price: Number(item.offer_price) || 0,
-            image_url: String(item.image_url || item.image || '').trim(),
+            image_url: String(item.image_url || item.image || item.photo_url || item.img_url || '').trim(),
             new_arrival: Boolean(item.new_arrival)
           }));
 
@@ -387,7 +393,70 @@
       `;
     }
 
+    function extractGoogleDriveId(url) {
+      const patterns = [
+        /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i,
+        /drive\.google\.com\/(?:open|uc|thumbnail)\?[^#]*\bid=([a-zA-Z0-9_-]+)/i,
+        /lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/i
+      ];
+      for (const re of patterns) {
+        const m = url.match(re);
+        if (m && m[1]) return m[1];
+      }
+      return null;
+    }
+
+    function resolveImageCandidates(rawUrl) {
+      const cleaned = String(rawUrl || '').trim();
+      if (!cleaned || cleaned === '-' || /^n\/?a$/i.test(cleaned) || /^none$/i.test(cleaned)) {
+        return [];
+      }
+
+      const candidates = [];
+      const addUnique = (u) => {
+        if (u && !candidates.includes(u)) candidates.push(u);
+      };
+
+      // Google Drive links -> direct image thumbnail + lh3 fallback
+      const driveId = extractGoogleDriveId(cleaned);
+      if (driveId) {
+        addUnique(`https://drive.google.com/thumbnail?id=${driveId}&sz=w1000`);
+        addUnique(`https://lh3.googleusercontent.com/d/${driveId}=w1000`);
+        return candidates;
+      }
+
+      // Dropbox share links -> direct raw image
+      if (/dropbox\.com\//i.test(cleaned)) {
+        addUnique(cleaned.replace(/[?&]dl=[01]/i, '').replace(/#.*$/, '') + (cleaned.includes('?') ? '&raw=1' : '?raw=1'));
+        return candidates;
+      }
+
+      // rakstore.in/catalog/* -> try local relative ./catalog/* too for preview/branch deploys
+      const catalogMatch = cleaned.match(/^https?:\/\/(?:www\.)?rakstore\.in(\/catalog\/.+)$/i);
+      if (catalogMatch) {
+        addUnique(`.${catalogMatch[1]}`);
+        addUnique(cleaned);
+        return candidates;
+      }
+
+      // Relative catalog paths
+      if (!/^https?:\/\//i.test(cleaned) && !cleaned.startsWith('data:')) {
+        addUnique(cleaned.startsWith('/') ? `.${cleaned}` : `./${cleaned}`);
+        return candidates;
+      }
+
+      addUnique(cleaned);
+      return candidates;
+    }
+
     function handleImageError(imgEl) {
+      const remaining = (imgEl.dataset.fallbacks || '').split('||').filter(Boolean);
+      if (remaining.length > 0) {
+        const nextUrl = remaining.shift();
+        imgEl.dataset.fallbacks = remaining.join('||');
+        imgEl.src = nextUrl;
+        return;
+      }
       imgEl.classList.add('hidden');
       const fallback = imgEl.nextElementSibling;
       if (fallback) fallback.classList.remove('hidden');
@@ -465,7 +534,11 @@
         const waMessage = `Hi RAK SPORTS! I'm interested in "${item.name}" listed at ₹${offerFormatted} on rakstore.in. Is it available at your Kondapur store?`;
         const waHref = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waMessage)}`;
 
-        const hasImage = Boolean(item.image_url);
+        const imgCandidates = resolveImageCandidates(item.image_url);
+        const primaryImg = imgCandidates[0] || '';
+        const fallbackImgs = imgCandidates.slice(1).join('||');
+        const hasImage = Boolean(primaryImg);
+
         const placeholderMarkup = `
           <div class="${hasImage ? 'hidden' : ''} absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-50 to-slate-100 p-4 text-center">
             ${getCategoryPlaceholderSvg(item.category)}
@@ -480,15 +553,16 @@
         return `
           <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md hover:-translate-y-0.5 transition duration-200 flex flex-col">
             <!-- Product Image Stage -->
-            <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden border-b border-slate-100">
+            <div class="relative aspect-[4/3] bg-white overflow-hidden border-b border-slate-100">
               ${hasImage ? `
                 <img
-                  src="${escapeHtml(item.image_url)}"
+                  src="${escapeHtml(primaryImg)}"
+                  data-fallbacks="${escapeHtml(fallbackImgs)}"
                   alt="${escapeHtml(item.name)}"
                   loading="lazy"
                   referrerpolicy="no-referrer"
                   onerror="handleImageError(this)"
-                  class="w-full h-full object-cover"
+                  class="w-full h-full object-contain p-2"
                 />
               ` : ''}
               ${placeholderMarkup}

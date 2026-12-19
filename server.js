@@ -29,6 +29,7 @@ for (const [route, info] of ROOT_PUBLIC_FILES.entries()) {
   });
 }
 
+app.use('/catalog', express.static(path.join(__dirname, 'catalog')));
 app.use(express.static(PUBLIC_DIR));
 
 app.get(['/staff', '/staff.html'], (_req, res) => {
