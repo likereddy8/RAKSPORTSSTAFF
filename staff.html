@@ -4,6 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RAK Store — Counter Staff Price & Stock Lookup</title>
+  <meta name="description" content="Counter staff price, minimum floor, GST, and stock lookup tool for RAK Sports." />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RAK Staff" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,8 +37,12 @@
   <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
     <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-base shrink-0 shadow-inner">
-          R
+        <div class="h-10 px-2 py-1 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-sm ring-1 ring-white/20">
+          <img
+            src="/assets/aistudio/WhatsApp_Image_2026-12-19_at_6.17.42_PM_5b714fc6.jpeg"
+            alt="RAK Sports"
+            class="h-8 w-auto object-contain select-none"
+          />
         </div>
         <div class="truncate">
           <div class="flex items-center gap-2">
@@ -42,6 +57,20 @@
 
       <!-- Header Action Buttons -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Install App Button (Shown when installable or on iOS Safari) -->
+        <button
+          id="installAppBtn"
+          onclick="handleInstallApp()"
+          title="Install RAK Staff App"
+          class="hidden flex items-center gap-1.5 bg-orange-600 hover:bg-orange-500 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer shadow-sm"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l4-4m-4 4l-4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+          </svg>
+          <span class="hidden sm:inline">Install App</span>
+          <span class="sm:hidden">Install</span>
+        </button>
+
         <!-- Download Standalone HTML Button -->
         <button
           onclick="downloadStandaloneHTML()"
@@ -244,6 +273,32 @@
           Use Demo Data
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- 4. iOS ADD TO HOME SCREEN GUIDE MODAL -->
+  <div id="iosInstallModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-center">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Install RAK Staff App</h3>
+        <button onclick="closeIosInstallModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg font-bold text-lg cursor-pointer">✕</button>
+      </div>
+      <img
+        src="/pwa-192x192.png"
+        alt="RAK Sports App Icon"
+        class="w-16 h-16 mx-auto rounded-2xl shadow-md border border-slate-200"
+      />
+      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed text-left">
+        1. Tap the <strong>Share</strong> button in Safari's toolbar.<br />
+        2. Scroll down and tap <strong>Add to Home Screen</strong>.<br />
+        3. Tap <strong>Add</strong> to pin the RAK Sports icon to your home screen.
+      </p>
+      <button
+        onclick="closeIosInstallModal()"
+        class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition cursor-pointer"
+      >
+        Got it
+      </button>
     </div>
   </div>
 
@@ -477,7 +532,61 @@
       document.getElementById('pinInput').addEventListener('keyup', (e) => {
         if (e.key === 'Enter') handleUnlock();
       });
+
+      initPwaInstall();
     });
+
+    // PWA Service Worker & In-App Install Prompt
+    let deferredInstallPrompt = null;
+    const isIosDevice = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+
+    function isAppInstalled() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function initPwaInstall() {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      }
+
+      const installBtn = document.getElementById('installAppBtn');
+      if (!installBtn || isAppInstalled()) return;
+
+      if (isIosDevice) {
+        installBtn.classList.remove('hidden');
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        installBtn.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        installBtn.classList.add('hidden');
+        showToast('RAK Staff app installed!');
+      });
+    }
+
+    async function handleInstallApp() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === 'accepted') {
+          document.getElementById('installAppBtn').classList.add('hidden');
+          deferredInstallPrompt = null;
+        }
+        return;
+      }
+      if (isIosDevice) {
+        document.getElementById('iosInstallModal').classList.remove('hidden');
+      }
+    }
+
+    function closeIosInstallModal() {
+      document.getElementById('iosInstallModal').classList.add('hidden');
+    }
 
     async function handleUnlock(silent = false) {
       const pin = document.getElementById('pinInput').value.trim();
