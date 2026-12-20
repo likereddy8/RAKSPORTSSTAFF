@@ -188,9 +188,35 @@
      */
     const WHATSAPP_NUMBER = '919063390022';
 
-    const CATEGORIES = ['All', 'Badminton', 'Cricket', 'Footwear', 'Fitness', 'Indoor'];
+    const BASE_CATEGORIES = ['All', 'Badminton', 'Cricket', 'Footwear', 'Fitness', 'Indoor'];
+    let categories = [...BASE_CATEGORIES];
     let selectedCategory = 'All';
     let catalogItems = [];
+
+    function normalizeCategoryName(rawCat) {
+      const cleaned = String(rawCat || '').trim();
+      if (!cleaned || cleaned === '-') return '';
+      if (cleaned.toLowerCase() === 'tabletennis') return 'Table Tennis';
+      return cleaned;
+    }
+
+    function updateCategoriesFromItems(items) {
+      const seen = new Set(BASE_CATEGORIES.map((c) => c.toLowerCase()));
+      const extras = [];
+      for (const item of items) {
+        const cat = normalizeCategoryName(item.category);
+        if (cat && !seen.has(cat.toLowerCase())) {
+          seen.add(cat.toLowerCase());
+          extras.push(cat);
+        }
+      }
+      extras.sort((a, b) => a.localeCompare(b));
+      categories = [...BASE_CATEGORIES, ...extras];
+      if (!categories.some((c) => c.toLowerCase() === selectedCategory.toLowerCase())) {
+        selectedCategory = 'All';
+      }
+      renderCategoryPills();
+    }
 
     window.addEventListener('DOMContentLoaded', () => {
       const yearEl = document.getElementById('footerYear');
@@ -208,7 +234,7 @@
 
     function renderCategoryPills() {
       const container = document.getElementById('categoryPills');
-      container.innerHTML = CATEGORIES.map((cat) => {
+      container.innerHTML = categories.map((cat) => {
         const active = cat === selectedCategory;
         const classes = active
           ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
@@ -218,10 +244,10 @@
             type="button"
             role="tab"
             aria-selected="${active ? 'true' : 'false'}"
-            onclick="selectCategory('${cat}')"
+            onclick="selectCategory('${escapeHtml(cat).replace(/'/g, "\\'")}')"
             class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition whitespace-nowrap shrink-0 cursor-pointer ${classes}"
           >
-            ${cat}
+            ${escapeHtml(cat)}
           </button>
         `;
       }).join('');
@@ -317,10 +343,11 @@
             if (!name || name === '-' || sku.includes('TOTAL') || sku.includes('AVERAGE')) return false;
             return true;
           })
-          .map((item) => ({
+          .map((item, idx) => ({
+            _idx: idx,
             sku_id: String(item.sku_id || '').trim(),
             name: String(item.name || '').trim(),
-            category: String(item.category || '').trim(),
+            category: normalizeCategoryName(item.category),
             brand: String(item.brand || '').trim(),
             stock_status: String(item.stock_status || 'In Stock').trim(),
             mrp: Number(item.mrp) || 0,
@@ -329,6 +356,20 @@
             new_arrival: Boolean(item.new_arrival)
           }));
 
+        // Prioritize in-stock products with live external/hosted images first so newly added stock shows right away
+        catalogItems.sort((a, b) => {
+          const score = (it) => {
+            const url = it.image_url;
+            const isOut = it.stock_status.toLowerCase().includes('out');
+            const hasLiveImg = Boolean(resolveImageCandidates(url).length) && !/^https?:\/\/(?:www\.)?rakstore\.in\/catalog\//i.test(url);
+            const hasAnyImg = Boolean(resolveImageCandidates(url).length);
+            return (isOut ? 0 : 100) + (hasLiveImg ? 20 : hasAnyImg ? 5 : 0);
+          };
+          const diff = score(b) - score(a);
+          return diff !== 0 ? diff : a._idx - b._idx;
+        });
+
+        updateCategoriesFromItems(catalogItems);
         renderCatalog();
       } catch (err) {
         if (catalogItems.length === 0) {
@@ -407,7 +448,12 @@
     }
 
     function resolveImageCandidates(rawUrl) {
-      const cleaned = String(rawUrl || '').trim();
+      let cleaned = String(rawUrl || '').trim();
+      // Unwrap =IMAGE("https://...") formula text if ever returned as string
+      const formulaMatch = cleaned.match(/^=IMAGE\(\s*["']([^"']+)["']/i);
+      if (formulaMatch && formulaMatch[1]) {
+        cleaned = formulaMatch[1].trim();
+      }
       if (!cleaned || cleaned === '-' || /^n\/?a$/i.test(cleaned) || /^none$/i.test(cleaned)) {
         return [];
       }
@@ -417,17 +463,27 @@
         if (u && !candidates.includes(u)) candidates.push(u);
       };
 
-      // Google Drive links -> direct image thumbnail + lh3 fallback
+      // Google Drive links -> direct lh3 URL first (no redirect), then thumbnail & uc fallbacks
       const driveId = extractGoogleDriveId(cleaned);
       if (driveId) {
-        addUnique(`https://drive.google.com/thumbnail?id=${driveId}&sz=w1000`);
         addUnique(`https://lh3.googleusercontent.com/d/${driveId}=w1000`);
+        addUnique(`https://drive.google.com/thumbnail?id=${driveId}&sz=w1000`);
+        addUnique(`https://drive.google.com/uc?export=view&id=${driveId}`);
         return candidates;
       }
 
       // Dropbox share links -> direct raw image
       if (/dropbox\.com\//i.test(cleaned)) {
         addUnique(cleaned.replace(/[?&]dl=[01]/i, '').replace(/#.*$/, '') + (cleaned.includes('?') ? '&raw=1' : '?raw=1'));
+        return candidates;
+      }
+
+      // Shopify CDN -> request resized 600px image for fast loading & universal format compatibility (incl. .avif)
+      if (/cdn\.shopify\.com\//i.test(cleaned)) {
+        if (!/[?&]width=/i.test(cleaned)) {
+          addUnique(`${cleaned}${cleaned.includes('?') ? '&' : '?'}width=600`);
+        }
+        addUnique(cleaned);
         return candidates;
       }
 
@@ -508,7 +564,7 @@
         return;
       }
 
-      grid.innerHTML = filtered.map((item) => {
+      grid.innerHTML = filtered.map((item, idx) => {
         const offerPrice = Math.round(item.offer_price);
         const mrp = Math.round(item.mrp);
         const savings = mrp > offerPrice ? mrp - offerPrice : 0;
@@ -553,20 +609,21 @@
         return `
           <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md hover:-translate-y-0.5 transition duration-200 flex flex-col">
             <!-- Product Image Stage -->
-            <div class="relative aspect-[4/3] bg-white overflow-hidden border-b border-slate-100">
+            <div class="relative w-full shrink-0 aspect-[4/3] bg-white overflow-hidden border-b border-slate-100">
               ${hasImage ? `
                 <img
                   src="${escapeHtml(primaryImg)}"
                   data-fallbacks="${escapeHtml(fallbackImgs)}"
                   alt="${escapeHtml(item.name)}"
-                  loading="lazy"
+                  loading="${idx < 6 ? 'eager' : 'lazy'}"
+                  decoding="async"
                   referrerpolicy="no-referrer"
                   onerror="handleImageError(this)"
-                  class="w-full h-full object-contain p-2"
+                  class="absolute inset-0 w-full h-full object-contain p-2"
                 />
               ` : ''}
               ${placeholderMarkup}
-              <span class="absolute top-3 right-3 text-[11px] font-bold px-2.5 py-1 rounded-full border backdrop-blur-xs ${stockBadgeClass}">
+              <span class="absolute top-3 right-3 z-10 text-[11px] font-bold px-2.5 py-1 rounded-full border backdrop-blur-xs ${stockBadgeClass}">
                 ${escapeHtml(stockLabel)}
               </span>
             </div>
