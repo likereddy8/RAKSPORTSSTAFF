@@ -688,5 +688,200 @@
         .replace(/"/g, '&quot;');
     }
   </script>
+
+  <!-- Daily Public Storefront Visitor Tracker (IST Calendar Days -> Firestore daily_visits) -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+    import { getAuth } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+    import {
+      getFirestore,
+      doc,
+      getDocFromServer,
+      setDoc,
+      updateDoc,
+      increment,
+      serverTimestamp
+    } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
+
+    const OperationType = {
+      CREATE: 'create',
+      UPDATE: 'update',
+      DELETE: 'delete',
+      LIST: 'list',
+      GET: 'get',
+      WRITE: 'write'
+    };
+
+    function getTodayIstDateKey() {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(new Date());
+    }
+
+    function isMobileViewport() {
+      return window.matchMedia('(max-width: 767px)').matches ||
+        /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent);
+    }
+
+    async function initVisitorTracker() {
+      let cfg;
+      try {
+        const res = await fetch('./firebase-applet-config.json', { cache: 'no-cache' });
+        if (!res.ok) return;
+        cfg = await res.json();
+      } catch {
+        return;
+      }
+
+      if (!cfg || !cfg.projectId || !cfg.firestoreDatabaseId) return;
+
+      const app = initializeApp(cfg);
+      const auth = getAuth(app);
+      const db = getFirestore(app, cfg.firestoreDatabaseId);
+
+      function handleFirestoreError(error, operationType, path) {
+        const errInfo = {
+          error: error instanceof Error ? error.message : String(error),
+          authInfo: {
+            userId: auth.currentUser?.uid,
+            email: auth.currentUser?.email,
+            emailVerified: auth.currentUser?.emailVerified,
+            isAnonymous: auth.currentUser?.isAnonymous,
+            tenantId: auth.currentUser?.tenantId,
+            providerInfo: auth.currentUser?.providerData?.map((p) => ({
+              providerId: p.providerId,
+              email: p.email
+            })) || []
+          },
+          operationType,
+          path
+        };
+        console.error('Firestore Error:', JSON.stringify(errInfo));
+      }
+
+      // Validate Firestore connectivity on boot
+      try {
+        await getDocFromServer(doc(db, 'test', 'connection'));
+      } catch (error) {
+        if (error instanceof Error && error.message.includes('the client is offline')) {
+          console.error('Please check your Firebase configuration.');
+          return;
+        }
+      }
+
+      // Record one visit per browser session per IST calendar day
+      async function recordStoreVisit() {
+        const dateKey = getTodayIstDateKey();
+        const sessionFlag = `rak_visit_logged_${dateKey}`;
+        const uniqueFlag = `rak_unique_visitor_${dateKey}`;
+
+        try {
+          if (sessionStorage.getItem(sessionFlag) === '1') return;
+        } catch {}
+
+        let isUnique = true;
+        try {
+          isUnique = localStorage.getItem(uniqueFlag) !== '1';
+        } catch {}
+
+        const mobile = isMobileViewport();
+        const docPath = `daily_visits/${dateKey}`;
+        const docRef = doc(db, 'daily_visits', dateKey);
+
+        const updatePayload = {
+          totalVisits: increment(1),
+          uniqueVisitors: increment(isUnique ? 1 : 0),
+          mobileVisits: increment(mobile ? 1 : 0),
+          desktopVisits: increment(mobile ? 0 : 1),
+          updatedAt: serverTimestamp()
+        };
+
+        try {
+          await updateDoc(docRef, updatePayload);
+        } catch (updateErr) {
+          if (updateErr?.code === 'not-found') {
+            try {
+              await setDoc(docRef, {
+                date: dateKey,
+                totalVisits: 1,
+                uniqueVisitors: isUnique ? 1 : 0,
+                mobileVisits: mobile ? 1 : 0,
+                desktopVisits: mobile ? 0 : 1,
+                whatsappClicks: 0,
+                updatedAt: serverTimestamp()
+              });
+            } catch (createErr) {
+              // Handle simultaneous first-visit race by retrying update once
+              try {
+                await updateDoc(docRef, updatePayload);
+              } catch (retryErr) {
+                handleFirestoreError(retryErr, OperationType.CREATE, docPath);
+                return;
+              }
+            }
+          } else {
+            handleFirestoreError(updateErr, OperationType.UPDATE, docPath);
+            return;
+          }
+        }
+
+        try {
+          sessionStorage.setItem(sessionFlag, '1');
+          if (isUnique) localStorage.setItem(uniqueFlag, '1');
+        } catch {}
+      }
+
+      // Record WhatsApp inquiry CTA clicks for marketing conversion tracking
+      async function recordWhatsappClick() {
+        const dateKey = getTodayIstDateKey();
+        const docPath = `daily_visits/${dateKey}`;
+        const docRef = doc(db, 'daily_visits', dateKey);
+        const updatePayload = {
+          whatsappClicks: increment(1),
+          updatedAt: serverTimestamp()
+        };
+
+        try {
+          await updateDoc(docRef, updatePayload);
+        } catch (updateErr) {
+          if (updateErr?.code === 'not-found') {
+            try {
+              await setDoc(docRef, {
+                date: dateKey,
+                totalVisits: 0,
+                uniqueVisitors: 0,
+                mobileVisits: 0,
+                desktopVisits: 0,
+                whatsappClicks: 1,
+                updatedAt: serverTimestamp()
+              });
+            } catch (createErr) {
+              try {
+                await updateDoc(docRef, updatePayload);
+              } catch (retryErr) {
+                handleFirestoreError(retryErr, OperationType.CREATE, docPath);
+              }
+            }
+          } else {
+            handleFirestoreError(updateErr, OperationType.UPDATE, docPath);
+          }
+        }
+      }
+
+      document.addEventListener('click', (event) => {
+        const link = event.target?.closest?.('a[href*="wa.me/"]');
+        if (link) {
+          recordWhatsappClick();
+        }
+      });
+
+      await recordStoreVisit();
+    }
+
+    initVisitorTracker();
+  </script>
 </body>
 </html>

@@ -1,0 +1,134 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDateId(id) {
+      return id is string
+        && id.size() == 10
+        && id.matches('^20[2-9][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+
+    function isValidCounter(val) {
+      return val is int && val >= 0 && val <= 10000000;
+    }
+
+    function isValidDailyVisit(data) {
+      return data.keys().hasAll([
+          'date',
+          'totalVisits',
+          'uniqueVisitors',
+          'mobileVisits',
+          'desktopVisits',
+          'whatsappClicks',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'date',
+          'totalVisits',
+          'uniqueVisitors',
+          'mobileVisits',
+          'desktopVisits',
+          'whatsappClicks',
+          'updatedAt'
+        ])
+        && data.date is string
+        && data.date.size() == 10
+        && data.date.matches('^20[2-9][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
+        && isValidCounter(data.totalVisits)
+        && isValidCounter(data.uniqueVisitors)
+        && isValidCounter(data.mobileVisits)
+        && isValidCounter(data.desktopVisits)
+        && isValidCounter(data.whatsappClicks)
+        && data.uniqueVisitors <= data.totalVisits
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInitialDailyVisit(data, dateId) {
+      return data.date == dateId
+        && data.updatedAt == request.time
+        && (
+          // Initial page visit for the day
+          (
+            data.totalVisits == 1
+            && (data.uniqueVisitors == 0 || data.uniqueVisitors == 1)
+            && (data.mobileVisits + data.desktopVisits == 1)
+            && data.whatsappClicks == 0
+          )
+          ||
+          // Initial WhatsApp click if day doc did not exist yet
+          (
+            data.totalVisits == 0
+            && data.uniqueVisitors == 0
+            && data.mobileVisits == 0
+            && data.desktopVisits == 0
+            && data.whatsappClicks == 1
+          )
+        );
+    }
+
+    function isRecordVisitAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+          'totalVisits',
+          'uniqueVisitors',
+          'mobileVisits',
+          'desktopVisits',
+          'updatedAt'
+        ])
+        && incoming().totalVisits == existing().totalVisits + 1
+        && incoming().uniqueVisitors >= existing().uniqueVisitors
+        && incoming().uniqueVisitors <= existing().uniqueVisitors + 1
+        && incoming().mobileVisits >= existing().mobileVisits
+        && incoming().mobileVisits <= existing().mobileVisits + 1
+        && incoming().desktopVisits >= existing().desktopVisits
+        && incoming().desktopVisits <= existing().desktopVisits + 1
+        && (incoming().mobileVisits - existing().mobileVisits) + (incoming().desktopVisits - existing().desktopVisits) == 1
+        && incoming().whatsappClicks == existing().whatsappClicks;
+    }
+
+    function isRecordWhatsappClickAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+          'whatsappClicks',
+          'updatedAt'
+        ])
+        && incoming().whatsappClicks == existing().whatsappClicks + 1
+        && incoming().totalVisits == existing().totalVisits
+        && incoming().uniqueVisitors == existing().uniqueVisitors
+        && incoming().mobileVisits == existing().mobileVisits
+        && incoming().desktopVisits == existing().desktopVisits;
+    }
+
+    // Aggregate daily public website visitor counts (no PII)
+    match /daily_visits/{dateId} {
+      allow get: if isValidDateId(dateId);
+      allow list: if request.query.limit != null
+        && request.query.limit <= 100
+        && resource.data.date >= '2020-01-01'
+        && resource.data.date <= '2099-12-31';
+
+      allow create: if isValidDateId(dateId)
+        && isValidDailyVisit(incoming())
+        && isValidInitialDailyVisit(incoming(), dateId);
+
+      allow update: if isValidDateId(dateId)
+        && isValidDailyVisit(incoming())
+        && incoming().date == existing().date
+        && incoming().updatedAt == request.time
+        && (isRecordVisitAction() || isRecordWhatsappClickAction());
+
+      allow delete: if false;
+    }
+  }
+}

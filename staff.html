@@ -176,53 +176,219 @@
     <!-- 2. COUNTER LOOKUP DASHBOARD -->
     <section id="dashboardView" class="hidden space-y-4">
 
-      <!-- Search & Quick Filter Card -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-4 space-y-3">
-        <div class="relative">
-          <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <circle cx="11" cy="11" r="8" />
-            <path stroke-linecap="round" d="M21 21l-4.35-4.35" />
+      <!-- Dashboard View Tabs -->
+      <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-1.5 grid grid-cols-2 gap-1.5" role="tablist" aria-label="Staff Dashboard Views">
+        <button
+          type="button"
+          id="tabInventoryBtn"
+          role="tab"
+          aria-selected="true"
+          onclick="switchDashboardTab('inventory')"
+          class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-xs transition cursor-pointer"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
           </svg>
-          <input
-            type="search"
-            id="searchInput"
-            oninput="renderInventory()"
-            placeholder="Search item name, brand, category, or SKU..."
-            class="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white focus:outline-none text-sm sm:text-base font-medium text-slate-900 transition"
-          />
-        </div>
-
-        <!-- Category Filter Pills -->
-        <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-          <!-- Populated dynamically via JS -->
-        </div>
+          <span>Inventory &amp; Pricing</span>
+        </button>
+        <button
+          type="button"
+          id="tabVisitorBtn"
+          role="tab"
+          aria-selected="false"
+          onclick="switchDashboardTab('visitors')"
+          class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition cursor-pointer"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M7 16v-5m5 5V7m5 9v-3" />
+          </svg>
+          <span>Visitor Report</span>
+        </button>
       </div>
 
-      <!-- Summary Status Strip -->
-      <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs sm:text-sm">
-        <div class="flex items-center gap-3">
-          <span id="countSummary" class="font-semibold text-slate-700">Showing 10 items</span>
-          <span id="lowStockSummary" class="hidden px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-xs">
-            0 Low Stock
-          </span>
-        </div>
-        <div class="flex items-center gap-3">
-          <span class="text-xs text-slate-400 hidden sm:inline">Overhead hurdle: ₹24,500/mo</span>
-          <button
-            onclick="refreshInventory()"
-            class="inline-flex items-center gap-1 text-blue-700 hover:text-blue-800 font-bold cursor-pointer py-1 px-2 rounded-lg hover:bg-blue-50 transition"
-          >
-            <svg id="refreshIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.64 18.36A9 9 0 0020.49 15M18.36 5.64A9 9 0 003.51 9" />
+      <!-- TAB 1: INVENTORY & PRICING -->
+      <div id="inventoryTabPanel" class="space-y-4">
+        <!-- Search & Quick Filter Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-4 space-y-3">
+          <div class="relative">
+            <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8" />
+              <path stroke-linecap="round" d="M21 21l-4.35-4.35" />
             </svg>
-            Refresh
-          </button>
+            <input
+              type="search"
+              id="searchInput"
+              oninput="renderInventory()"
+              placeholder="Search item name, brand, category, or SKU..."
+              class="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white focus:outline-none text-sm sm:text-base font-medium text-slate-900 transition"
+            />
+          </div>
+
+          <!-- Category Filter Pills -->
+          <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </div>
+
+        <!-- Summary Status Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs sm:text-sm">
+          <div class="flex items-center gap-3">
+            <span id="countSummary" class="font-semibold text-slate-700">Showing 10 items</span>
+            <span id="lowStockSummary" class="hidden px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-xs">
+              0 Low Stock
+            </span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-slate-400 hidden sm:inline">Overhead hurdle: ₹24,500/mo</span>
+            <button
+              onclick="refreshInventory()"
+              class="inline-flex items-center gap-1 text-blue-700 hover:text-blue-800 font-bold cursor-pointer py-1 px-2 rounded-lg hover:bg-blue-50 transition"
+            >
+              <svg id="refreshIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.64 18.36A9 9 0 0020.49 15M18.36 5.64A9 9 0 003.51 9" />
+              </svg>
+              Refresh
+            </button>
+          </div>
+        </div>
+
+        <!-- Product Cards Container -->
+        <div id="inventoryGrid" class="space-y-3 pb-10">
+          <!-- Rendered dynamically via JS -->
         </div>
       </div>
 
-      <!-- Product Cards Container -->
-      <div id="inventoryGrid" class="space-y-3 pb-10">
-        <!-- Rendered dynamically via JS -->
+      <!-- TAB 2: DAY-WISE PUBLIC WEBSITE VISITOR REPORT -->
+      <div id="visitorReportPanel" class="hidden space-y-4 pb-10">
+
+        <!-- Header & Controls Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">Public Website Visitor Report</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Day-wise traffic &amp; WhatsApp leads from <span class="font-semibold text-slate-700">rakstore.in</span> (IST)</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                id="visitorRefreshBtn"
+                onclick="window.loadVisitorReport && window.loadVisitorReport(undefined, true)"
+                class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-3 py-2 rounded-xl transition cursor-pointer"
+              >
+                <svg id="visitorRefreshIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.64 18.36A9 9 0 0020.49 15M18.36 5.64A9 9 0 003.51 9" />
+                </svg>
+                Refresh
+              </button>
+              <button
+                type="button"
+                onclick="window.exportVisitorReportCsv && window.exportVisitorReportCsv()"
+                class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-200 px-3 py-2 rounded-xl transition cursor-pointer"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+                </svg>
+                Export CSV
+              </button>
+            </div>
+          </div>
+
+          <!-- Date Range Selector -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="visitorRangeButtons">
+              <button type="button" data-range="7" onclick="window.setReportRange && window.setReportRange(7)" class="visitor-range-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition cursor-pointer">7 Days</button>
+              <button type="button" data-range="14" onclick="window.setReportRange && window.setReportRange(14)" class="visitor-range-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-900 bg-slate-900 text-white transition cursor-pointer">14 Days</button>
+              <button type="button" data-range="30" onclick="window.setReportRange && window.setReportRange(30)" class="visitor-range-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition cursor-pointer">30 Days</button>
+              <button type="button" data-range="90" onclick="window.setReportRange && window.setReportRange(90)" class="visitor-range-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition cursor-pointer">90 Days</button>
+            </div>
+            <span id="visitorDateWindowLabel" class="text-[11px] font-medium text-slate-500"></span>
+          </div>
+        </div>
+
+        <!-- Error Banner -->
+        <div id="visitorErrorBanner" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-3.5 text-xs flex items-center justify-between gap-3">
+          <span id="visitorErrorMessage" class="font-medium">Unable to load visitor report.</span>
+          <button type="button" onclick="window.loadVisitorReport && window.loadVisitorReport(undefined, true)" class="shrink-0 font-bold text-rose-900 bg-white border border-rose-300 px-2.5 py-1 rounded-lg hover:bg-rose-100 cursor-pointer">Retry</button>
+        </div>
+
+        <!-- 4 KPI Summary Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-orange-600">Today's Visits</span>
+            <span id="kpiTodayVisits" class="block text-2xl font-black text-slate-900 tabular-nums mt-1">--</span>
+            <span id="kpiTodaySub" class="block text-[11px] text-slate-500 mt-0.5 tabular-nums">Loading...</span>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Period Visits</span>
+            <span id="kpiTotalVisits" class="block text-2xl font-black text-slate-900 tabular-nums mt-1">--</span>
+            <span id="kpiAvgVisitsSub" class="block text-[11px] text-slate-500 mt-0.5 tabular-nums">--/day avg</span>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Unique Visitors</span>
+            <span id="kpiUniqueVisitors" class="block text-2xl font-black text-slate-900 tabular-nums mt-1">--</span>
+            <span id="kpiMobileShareSub" class="block text-[11px] text-slate-500 mt-0.5 tabular-nums">--% mobile</span>
+          </div>
+          <div class="bg-white rounded-2xl border border-emerald-200/80 bg-emerald-50/30 p-3.5 shadow-2xs">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-emerald-700">WhatsApp Leads</span>
+            <span id="kpiWhatsappClicks" class="block text-2xl font-black text-emerald-800 tabular-nums mt-1">--</span>
+            <span id="kpiConversionSub" class="block text-[11px] text-emerald-700/80 mt-0.5 tabular-nums">--% of visits</span>
+          </div>
+        </div>
+
+        <!-- Day-Wise Bar Chart + Marketing Planning Insights -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Day-Wise Visit Trend</h3>
+              <p id="visitorMarketingInsight" class="text-xs text-slate-500 mt-0.5">Comparing weekday vs weekend store catalog visits</p>
+            </div>
+            <span id="visitorPeakBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-lg bg-orange-50 text-orange-700 border border-orange-200 tabular-nums"></span>
+          </div>
+
+          <div id="visitorChartContainer" class="pt-3">
+            <div class="h-40 flex items-center justify-center text-xs text-slate-400">Loading day-wise traffic chart...</div>
+          </div>
+
+          <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-100">
+            <div class="flex items-center gap-3">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-orange-500 inline-block"></span>Today</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-blue-600 inline-block"></span>Other Days</span>
+            </div>
+            <span>Tap or hover bars for details</span>
+          </div>
+        </div>
+
+        <!-- Empty State Note (shown when 0 visits exist in range yet) -->
+        <div id="visitorEmptyNote" class="hidden bg-blue-50 border border-blue-200/80 rounded-2xl p-3.5 text-xs text-blue-900">
+          <p class="font-bold">No website visits recorded in this date range yet.</p>
+          <p class="text-blue-800 mt-0.5">Visits are tracked automatically each time a customer opens <span class="font-semibold">rakstore.in</span> (<code class="bg-white/80 px-1 rounded">index.html</code>). Open the storefront once and tap Refresh to verify live tracking.</p>
+        </div>
+
+        <!-- Day-Wise Breakdown Table -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-slate-900">Day-Wise Breakdown</h3>
+            <span id="visitorTableCount" class="text-xs font-medium text-slate-500 tabular-nums"></span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-50 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                  <th class="py-2.5 pl-4 pr-2">Date (IST)</th>
+                  <th class="py-2.5 px-2 text-right">Visits</th>
+                  <th class="py-2.5 px-2 text-right">Unique</th>
+                  <th class="py-2.5 px-2 text-right">Mobile / Desk</th>
+                  <th class="py-2.5 pl-2 pr-4 text-right">WhatsApp</th>
+                </tr>
+              </thead>
+              <tbody id="visitorTableBody" class="divide-y divide-slate-100 tabular-nums">
+                <tr>
+                  <td colspan="5" class="py-8 text-center text-xs text-slate-400">Loading day-wise visitor records...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -663,6 +829,7 @@
             sessionStorage.setItem('rak_staff_pin', pin);
 
             // Build SKU & Name image lookup map from public_catalog in case staff_lookup omits image_url
+            const normKey = (v) => String(v || '').trim().replace(/\s+/g, ' ').toLowerCase();
             const imageBySku = new Map();
             const imageByName = new Map();
             if (publicRes && publicRes.ok) {
@@ -674,8 +841,8 @@
                 for (const p of pubItems) {
                   const img = String(p?.image_url || p?.image || p?.photo_url || p?.img_url || '').trim();
                   if (!img || img === '-') continue;
-                  const skuKey = String(p.sku_id || '').trim().toLowerCase();
-                  const nameKey = String(p.name || '').trim().toLowerCase();
+                  const skuKey = normKey(p.sku_id);
+                  const nameKey = normKey(p.name);
                   if (skuKey) imageBySku.set(skuKey, img);
                   if (nameKey) imageByName.set(nameKey, img);
                 }
@@ -689,19 +856,33 @@
                 const sku = String(item.sku_id || '').trim().toUpperCase();
                 return Boolean(name && name !== '-' && !sku.includes('TOTAL') && !sku.includes('AVERAGE'));
               })
-              .map((item) => {
-                const skuKey = String(item.sku_id || '').trim().toLowerCase();
-                const nameKey = String(item.name || '').trim().toLowerCase();
+              .map((item, idx) => {
+                const skuKey = normKey(item.sku_id);
+                const nameKey = normKey(item.name);
                 const directImg = String(item.image_url || item.image || item.photo_url || item.img_url || '').trim();
                 const resolvedImg = (directImg && directImg !== '-')
                   ? directImg
                   : (imageBySku.get(skuKey) || imageByName.get(nameKey) || '');
                 return {
                   ...item,
+                  _idx: idx,
                   category: normalizeCategoryName(item.category),
                   image_url: resolvedImg
                 };
               });
+
+            // Match index.html ordering: show in-stock products with live external/Drive/Shopify images first
+            inventoryItems.sort((a, b) => {
+              const score = (it) => {
+                const url = it.image_url;
+                const isOut = String(it.stock_status || '').toLowerCase().includes('out');
+                const hasLiveImg = Boolean(resolveImageCandidates(url).length) && !/^https?:\/\/(?:www\.)?rakstore\.in\/catalog\//i.test(url);
+                const hasAnyImg = Boolean(resolveImageCandidates(url).length);
+                return (isOut ? 0 : 100) + (hasLiveImg ? 20 : hasAnyImg ? 5 : 0);
+              };
+              const diff = score(b) - score(a);
+              return diff !== 0 ? diff : a._idx - b._idx;
+            });
 
             updateCategoriesFromItems(inventoryItems);
             showDashboard();
@@ -719,6 +900,39 @@
       }
     }
 
+    function switchDashboardTab(tab, silent = false) {
+      const isVisitors = tab === 'visitors';
+      const invPanel = document.getElementById('inventoryTabPanel');
+      const visPanel = document.getElementById('visitorReportPanel');
+      const invBtn = document.getElementById('tabInventoryBtn');
+      const visBtn = document.getElementById('tabVisitorBtn');
+      if (!invPanel || !visPanel || !invBtn || !visBtn) return;
+
+      invPanel.classList.toggle('hidden', isVisitors);
+      visPanel.classList.toggle('hidden', !isVisitors);
+
+      invBtn.setAttribute('aria-selected', String(!isVisitors));
+      visBtn.setAttribute('aria-selected', String(isVisitors));
+
+      const activeClasses = ['bg-slate-900', 'text-white', 'shadow-xs'];
+      const inactiveClasses = ['text-slate-600', 'hover:text-slate-900', 'hover:bg-slate-50'];
+
+      if (isVisitors) {
+        visBtn.classList.add(...activeClasses);
+        visBtn.classList.remove(...inactiveClasses);
+        invBtn.classList.remove(...activeClasses);
+        invBtn.classList.add(...inactiveClasses);
+        if (!silent && typeof window.onVisitorTabOpened === 'function') {
+          window.onVisitorTabOpened();
+        }
+      } else {
+        invBtn.classList.add(...activeClasses);
+        invBtn.classList.remove(...inactiveClasses);
+        visBtn.classList.remove(...activeClasses);
+        visBtn.classList.add(...inactiveClasses);
+      }
+    }
+
     function showDashboard() {
       document.getElementById('pinGate').classList.add('hidden');
       document.getElementById('dashboardView').classList.remove('hidden');
@@ -731,6 +945,7 @@
       inventoryItems = [];
       document.getElementById('pinInput').value = '';
       document.getElementById('pinError').textContent = '';
+      switchDashboardTab('inventory', true);
       document.getElementById('dashboardView').classList.add('hidden');
       document.getElementById('lockBtn').classList.add('hidden');
       document.getElementById('pinGate').classList.remove('hidden');
@@ -1141,6 +1356,462 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
     }
+  </script>
+
+  <!-- Public Website Visitor Report (Firebase Firestore) -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+    import { getAuth } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+    import {
+      getFirestore,
+      collection,
+      doc,
+      getDocFromServer,
+      getDocs,
+      query,
+      where,
+      orderBy,
+      limit
+    } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
+
+    const OperationType = {
+      CREATE: 'create',
+      UPDATE: 'update',
+      DELETE: 'delete',
+      LIST: 'list',
+      GET: 'get',
+      WRITE: 'write'
+    };
+
+    let firebaseDb = null;
+    let firebaseAuth = null;
+    let initPromise = null;
+    let currentRangeDays = 14;
+    let lastLoadedRows = [];
+
+    function handleFirestoreError(error, operationType, path) {
+      const errInfo = {
+        error: error instanceof Error ? error.message : String(error),
+        authInfo: {
+          userId: firebaseAuth?.currentUser?.uid,
+          email: firebaseAuth?.currentUser?.email,
+          emailVerified: firebaseAuth?.currentUser?.emailVerified,
+          isAnonymous: firebaseAuth?.currentUser?.isAnonymous,
+          tenantId: firebaseAuth?.currentUser?.tenantId,
+          providerInfo: firebaseAuth?.currentUser?.providerData?.map((provider) => ({
+            providerId: provider.providerId,
+            displayName: provider.displayName,
+            email: provider.email,
+            photoUrl: provider.photoURL
+          })) || []
+        },
+        operationType,
+        path
+      };
+      console.error('Firestore Error: ', JSON.stringify(errInfo));
+      throw new Error(JSON.stringify(errInfo));
+    }
+
+    function getIstTodayKey() {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(new Date());
+      const y = parts.find((p) => p.type === 'year')?.value || '2026';
+      const m = parts.find((p) => p.type === 'month')?.value || '01';
+      const d = parts.find((p) => p.type === 'day')?.value || '01';
+      return `${y}-${m}-${d}`;
+    }
+
+    function shiftDateKey(dateKey, deltaDays) {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+      const yy = String(dt.getUTCFullYear()).padStart(4, '0');
+      const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+      const dd = String(dt.getUTCDate()).padStart(2, '0');
+      return `${yy}-${mm}-${dd}`;
+    }
+
+    function formatDisplayDate(dateKey) {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      const shortDate = dt.toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        timeZone: 'UTC'
+      });
+      const weekday = dt.toLocaleDateString('en-IN', {
+        weekday: 'short',
+        timeZone: 'UTC'
+      });
+      const dow = dt.getUTCDay();
+      const isWeekend = dow === 0 || dow === 6;
+      return { shortDate, weekday, isWeekend };
+    }
+
+    function buildDateRangeKeys(days) {
+      const clampedDays = Math.max(1, Math.min(90, Number(days) || 14));
+      const endKey = getIstTodayKey();
+      const keys = [];
+      for (let i = clampedDays - 1; i >= 0; i--) {
+        const k = shiftDateKey(endKey, -i);
+        if (k >= '2020-01-01' && k <= '2099-12-31') {
+          keys.push(k);
+        }
+      }
+      return keys;
+    }
+
+    async function ensureFirebaseReady() {
+      if (firebaseDb) return firebaseDb;
+      if (initPromise) return initPromise;
+
+      initPromise = (async () => {
+        const res = await fetch('./firebase-applet-config.json', { cache: 'no-store' });
+        if (!res.ok) {
+          throw new Error('Could not load firebase-applet-config.json');
+        }
+        const cfg = await res.json();
+        const app = initializeApp(cfg);
+        firebaseAuth = getAuth(app);
+        firebaseDb = cfg.firestoreDatabaseId
+          ? getFirestore(app, cfg.firestoreDatabaseId)
+          : getFirestore(app);
+
+        // Validate Firestore connectivity once on startup
+        try {
+          await getDocFromServer(doc(firebaseDb, 'test', 'connection'));
+        } catch (err) {
+          if (err instanceof Error && err.message.includes('the client is offline')) {
+            console.error('Please check your Firebase configuration.');
+          }
+        }
+
+        return firebaseDb;
+      })();
+
+      try {
+        return await initPromise;
+      } catch (err) {
+        initPromise = null;
+        throw err;
+      }
+    }
+
+    function updateRangeButtonStyles(activeDays) {
+      document.querySelectorAll('.visitor-range-btn').forEach((btn) => {
+        const val = Number(btn.getAttribute('data-range'));
+        const isActive = val === activeDays;
+        btn.classList.toggle('bg-slate-900', isActive);
+        btn.classList.toggle('text-white', isActive);
+        btn.classList.toggle('border-slate-900', isActive);
+        btn.classList.toggle('bg-slate-50', !isActive);
+        btn.classList.toggle('text-slate-600', !isActive);
+        btn.classList.toggle('border-slate-200', !isActive);
+      });
+    }
+
+    function setReportError(msg) {
+      const banner = document.getElementById('visitorErrorBanner');
+      const msgEl = document.getElementById('visitorErrorMessage');
+      if (!banner || !msgEl) return;
+      if (msg) {
+        msgEl.textContent = msg;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function renderVisitorReport(rows, todayKey) {
+      lastLoadedRows = rows;
+
+      const totalVisits = rows.reduce((sum, r) => sum + r.totalVisits, 0);
+      const totalUnique = rows.reduce((sum, r) => sum + r.uniqueVisitors, 0);
+      const totalMobile = rows.reduce((sum, r) => sum + r.mobileVisits, 0);
+      const totalDesktop = rows.reduce((sum, r) => sum + r.desktopVisits, 0);
+      const totalWhatsapp = rows.reduce((sum, r) => sum + r.whatsappClicks, 0);
+
+      const todayRow = rows.find((r) => r.date === todayKey) || {
+        date: todayKey,
+        totalVisits: 0,
+        uniqueVisitors: 0,
+        mobileVisits: 0,
+        desktopVisits: 0,
+        whatsappClicks: 0
+      };
+
+      const avgPerDay = rows.length ? (totalVisits / rows.length).toFixed(1) : '0.0';
+      const deviceTotal = totalMobile + totalDesktop;
+      const mobilePct = deviceTotal > 0 ? Math.round((totalMobile / deviceTotal) * 100) : 0;
+      const convPct = totalVisits > 0 ? ((totalWhatsapp / totalVisits) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('kpiTodayVisits').textContent = todayRow.totalVisits.toLocaleString('en-IN');
+      document.getElementById('kpiTodaySub').textContent = `${todayRow.uniqueVisitors.toLocaleString('en-IN')} unique today`;
+      document.getElementById('kpiTotalVisits').textContent = totalVisits.toLocaleString('en-IN');
+      document.getElementById('kpiAvgVisitsSub').textContent = `${avgPerDay}/day avg (${rows.length}d)`;
+      document.getElementById('kpiUniqueVisitors').textContent = totalUnique.toLocaleString('en-IN');
+      document.getElementById('kpiMobileShareSub').textContent = deviceTotal > 0 ? `${mobilePct}% mobile traffic` : 'No device splits yet';
+      document.getElementById('kpiWhatsappClicks').textContent = totalWhatsapp.toLocaleString('en-IN');
+      document.getElementById('kpiConversionSub').textContent = `${convPct}% inquiry rate`;
+
+      // Date window label
+      if (rows.length > 0) {
+        const firstFmt = formatDisplayDate(rows[0].date).shortDate;
+        const lastFmt = formatDisplayDate(rows[rows.length - 1].date).shortDate;
+        document.getElementById('visitorDateWindowLabel').textContent = `${firstFmt} – ${lastFmt}`;
+      }
+
+      // Empty note
+      const emptyNote = document.getElementById('visitorEmptyNote');
+      if (emptyNote) {
+        emptyNote.classList.toggle('hidden', totalVisits > 0 || totalWhatsapp > 0);
+      }
+
+      // Peak day & weekday vs weekend marketing insight
+      let peakRow = null;
+      let weekdaySum = 0;
+      let weekdayCount = 0;
+      let weekendSum = 0;
+      let weekendCount = 0;
+
+      for (const r of rows) {
+        if (!peakRow || r.totalVisits > peakRow.totalVisits) {
+          peakRow = r;
+        }
+        const { isWeekend } = formatDisplayDate(r.date);
+        if (isWeekend) {
+          weekendSum += r.totalVisits;
+          weekendCount += 1;
+        } else {
+          weekdaySum += r.totalVisits;
+          weekdayCount += 1;
+        }
+      }
+
+      const peakBadge = document.getElementById('visitorPeakBadge');
+      if (peakRow && peakRow.totalVisits > 0) {
+        const fmt = formatDisplayDate(peakRow.date);
+        peakBadge.textContent = `Peak: ${peakRow.totalVisits} on ${fmt.shortDate} (${fmt.weekday})`;
+        peakBadge.classList.remove('hidden');
+      } else {
+        peakBadge.classList.add('hidden');
+      }
+
+      const insightEl = document.getElementById('visitorMarketingInsight');
+      if (totalVisits > 0 && weekdayCount > 0 && weekendCount > 0) {
+        const wdAvg = (weekdaySum / weekdayCount).toFixed(1);
+        const weAvg = (weekendSum / weekendCount).toFixed(1);
+        insightEl.textContent = `Avg/day: Weekdays ${wdAvg} • Weekends ${weAvg} visits`;
+      } else {
+        insightEl.textContent = 'Daily visits help plan store promotions and restocking';
+      }
+
+      // Render Bar Chart (chronological left-to-right)
+      const chartContainer = document.getElementById('visitorChartContainer');
+      const maxVisits = Math.max(1, ...rows.map((r) => r.totalVisits));
+      const showEveryLabel = rows.length <= 14;
+      const showCountAboveBar = rows.length <= 14;
+      const labelStep = rows.length <= 30 ? 5 : 15;
+
+      const barsHtml = rows.map((r, idx) => {
+        const fmt = formatDisplayDate(r.date);
+        const isToday = r.date === todayKey;
+        const heightPct = r.totalVisits > 0 ? Math.max(8, Math.round((r.totalVisits / maxVisits) * 100)) : 2;
+        const barColor = isToday
+          ? 'bg-orange-500 hover:bg-orange-600'
+          : (r.totalVisits > 0 ? 'bg-blue-600 hover:bg-blue-700' : 'bg-slate-200');
+        const showXLabel = showEveryLabel || idx === 0 || idx === rows.length - 1 || idx % labelStep === 0;
+        const xLabel = showEveryLabel
+          ? (rows.length <= 7 ? fmt.weekday : fmt.shortDate.split(' ')[0])
+          : fmt.shortDate;
+        const tooltip = `${fmt.shortDate} (${fmt.weekday}): ${r.totalVisits} visit${r.totalVisits === 1 ? '' : 's'}, ${r.uniqueVisitors} unique, ${r.whatsappClicks} WhatsApp`;
+
+        return `
+          <div class="flex-1 min-w-0 flex flex-col items-center justify-end h-full group" title="${escapeHtml(tooltip)}">
+            ${showCountAboveBar ? `
+              <span class="text-[10px] font-bold tabular-nums mb-1 ${r.totalVisits > 0 ? (isToday ? 'text-orange-600' : 'text-slate-700') : 'text-slate-300'}">
+                ${r.totalVisits}
+              </span>
+            ` : ''}
+            <div class="w-full flex-1 flex items-end justify-center px-[1px] sm:px-0.5">
+              <div
+                class="w-full max-w-[28px] rounded-t-md transition-all ${barColor}"
+                style="height: ${heightPct}%"
+                aria-label="${escapeHtml(tooltip)}"
+              ></div>
+            </div>
+            <span class="text-[9px] sm:text-[10px] font-medium mt-1.5 truncate max-w-full ${isToday ? 'text-orange-600 font-bold' : 'text-slate-400'}">
+              ${showXLabel ? escapeHtml(xLabel) : '&nbsp;'}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      chartContainer.innerHTML = `
+        <div class="h-44 flex items-end gap-0.5 sm:gap-1 border-b border-slate-100 pb-1">
+          ${barsHtml}
+        </div>
+      `;
+
+      // Render Day-Wise Table (newest date first)
+      const tbody = document.getElementById('visitorTableBody');
+      const reversed = [...rows].reverse();
+      document.getElementById('visitorTableCount').textContent = `${reversed.length} days`;
+
+      tbody.innerHTML = reversed.map((r) => {
+        const fmt = formatDisplayDate(r.date);
+        const isToday = r.date === todayKey;
+        const rowHighlight = isToday ? 'bg-orange-50/50' : (fmt.isWeekend ? 'bg-slate-50/60' : 'bg-white');
+        return `
+          <tr class="${rowHighlight} hover:bg-blue-50/40 transition">
+            <td class="py-2.5 pl-4 pr-2 whitespace-nowrap">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-slate-900">${escapeHtml(fmt.shortDate)}</span>
+                <span class="text-[11px] font-medium ${fmt.isWeekend ? 'text-blue-700' : 'text-slate-400'}">${escapeHtml(fmt.weekday)}</span>
+                ${isToday ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-100 text-orange-700">Today</span>' : ''}
+              </div>
+            </td>
+            <td class="py-2.5 px-2 text-right font-extrabold ${r.totalVisits > 0 ? 'text-slate-900' : 'text-slate-400'}">
+              ${r.totalVisits.toLocaleString('en-IN')}
+            </td>
+            <td class="py-2.5 px-2 text-right font-semibold ${r.uniqueVisitors > 0 ? 'text-slate-700' : 'text-slate-400'}">
+              ${r.uniqueVisitors.toLocaleString('en-IN')}
+            </td>
+            <td class="py-2.5 px-2 text-right text-xs text-slate-500 whitespace-nowrap">
+              ${r.mobileVisits.toLocaleString('en-IN')} / ${r.desktopVisits.toLocaleString('en-IN')}
+            </td>
+            <td class="py-2.5 pl-2 pr-4 text-right font-bold ${r.whatsappClicks > 0 ? 'text-emerald-700' : 'text-slate-400'}">
+              ${r.whatsappClicks.toLocaleString('en-IN')}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function loadVisitorReport(days = currentRangeDays, showFeedback = false) {
+      currentRangeDays = Number(days) || currentRangeDays;
+      updateRangeButtonStyles(currentRangeDays);
+      setReportError('');
+
+      const refreshIcon = document.getElementById('visitorRefreshIcon');
+      if (refreshIcon) refreshIcon.classList.add('animate-spin');
+
+      try {
+        const db = await ensureFirebaseReady();
+        const dateKeys = buildDateRangeKeys(currentRangeDays);
+        const startDate = dateKeys[0];
+        const endDate = dateKeys[dateKeys.length - 1];
+        const todayKey = getIstTodayKey();
+
+        let snap;
+        try {
+          const q = query(
+            collection(db, 'daily_visits'),
+            where('date', '>=', startDate),
+            where('date', '<=', endDate),
+            orderBy('date', 'desc'),
+            limit(95)
+          );
+          snap = await getDocs(q);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.LIST, 'daily_visits');
+        }
+
+        const byDate = new Map();
+        snap.forEach((docSnap) => {
+          const d = docSnap.data() || {};
+          const key = typeof d.date === 'string' ? d.date : docSnap.id;
+          byDate.set(key, {
+            date: key,
+            totalVisits: Number(d.totalVisits) || 0,
+            uniqueVisitors: Number(d.uniqueVisitors) || 0,
+            mobileVisits: Number(d.mobileVisits) || 0,
+            desktopVisits: Number(d.desktopVisits) || 0,
+            whatsappClicks: Number(d.whatsappClicks) || 0
+          });
+        });
+
+        const filledRows = dateKeys.map((key) => byDate.get(key) || {
+          date: key,
+          totalVisits: 0,
+          uniqueVisitors: 0,
+          mobileVisits: 0,
+          desktopVisits: 0,
+          whatsappClicks: 0
+        });
+
+        renderVisitorReport(filledRows, todayKey);
+
+        if (showFeedback && typeof window.showToast === 'function') {
+          window.showToast(`Visitor report refreshed (${currentRangeDays} days)`);
+        }
+      } catch (err) {
+        console.error('Visitor report load error:', err);
+        setReportError('Could not load visitor report. Please verify firebase-applet-config.json is deployed and try again.');
+      } finally {
+        if (refreshIcon) {
+          setTimeout(() => refreshIcon.classList.remove('animate-spin'), 300);
+        }
+      }
+    }
+
+    function setReportRange(days) {
+      loadVisitorReport(days, false);
+    }
+
+    function exportVisitorReportCsv() {
+      if (!lastLoadedRows || lastLoadedRows.length === 0) {
+        if (typeof window.showToast === 'function') {
+          window.showToast('No visitor data loaded yet to export');
+        }
+        return;
+      }
+
+      const headers = ['Date (IST)', 'Weekday', 'Total Visits', 'Unique Visitors', 'Mobile Visits', 'Desktop Visits', 'WhatsApp Clicks'];
+      const lines = [headers.join(',')];
+      const newestFirst = [...lastLoadedRows].reverse();
+
+      for (const r of newestFirst) {
+        const fmt = formatDisplayDate(r.date);
+        lines.push([
+          r.date,
+          fmt.weekday,
+          r.totalVisits,
+          r.uniqueVisitors,
+          r.mobileVisits,
+          r.desktopVisits,
+          r.whatsappClicks
+        ].join(','));
+      }
+
+      const startDate = lastLoadedRows[0].date;
+      const endDate = lastLoadedRows[lastLoadedRows.length - 1].date;
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rak-sports-visitors-${startDate}-to-${endDate}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      if (typeof window.showToast === 'function') {
+        window.showToast('Exported day-wise visitor CSV');
+      }
+    }
+
+    function onVisitorTabOpened() {
+      loadVisitorReport(currentRangeDays, false);
+    }
+
+    window.loadVisitorReport = loadVisitorReport;
+    window.setReportRange = setReportRange;
+    window.exportVisitorReportCsv = exportVisitorReportCsv;
+    window.onVisitorTabOpened = onVisitorTabOpened;
   </script>
 </body>
 </html>

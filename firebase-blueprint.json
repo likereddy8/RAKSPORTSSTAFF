@@ -1,0 +1,60 @@
+{
+  "entities": {
+    "DailyVisitStats": {
+      "title": "DailyVisitStats",
+      "description": "Aggregated daily public storefront visitor and WhatsApp inquiry counts in Asia/Kolkata (IST) calendar days. Contains no PII.",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "description": "Calendar date in YYYY-MM-DD format (IST timezone), matching the document ID.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^20[2-9][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+        },
+        "totalVisits": {
+          "type": "integer",
+          "description": "Total page visits to the public catalog (index.html) on this date."
+        },
+        "uniqueVisitors": {
+          "type": "integer",
+          "description": "Estimated unique daily visitors (browser-deduplicated per IST calendar day)."
+        },
+        "mobileVisits": {
+          "type": "integer",
+          "description": "Page visits originating from mobile/tablet viewports."
+        },
+        "desktopVisits": {
+          "type": "integer",
+          "description": "Page visits originating from desktop viewports."
+        },
+        "whatsappClicks": {
+          "type": "integer",
+          "description": "Total clicks on 'Inquire on WhatsApp' or 'WhatsApp Store' CTAs on this date."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest recorded visit or inquiry."
+        }
+      },
+      "required": [
+        "date",
+        "totalVisits",
+        "uniqueVisitors",
+        "mobileVisits",
+        "desktopVisits",
+        "whatsappClicks",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/daily_visits/{dateId}": {
+      "schema": {
+        "$ref": "#/entities/DailyVisitStats"
+      },
+      "description": "One document per IST calendar day (YYYY-MM-DD) storing aggregate public catalog visitor metrics for the staff.html marketing report."
+    }
+  }
+}

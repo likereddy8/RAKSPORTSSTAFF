@@ -19,7 +19,8 @@ const ROOT_PUBLIC_FILES = new Map([
   ['/apple-touch-icon.png', { file: 'apple-touch-icon.png', type: 'image/png' }],
   ['/pwa-192x192.png', { file: 'pwa-192x192.png', type: 'image/png' }],
   ['/pwa-512x512.png', { file: 'pwa-512x512.png', type: 'image/png' }],
-  ['/pwa-maskable-512x512.png', { file: 'pwa-maskable-512x512.png', type: 'image/png' }]
+  ['/pwa-maskable-512x512.png', { file: 'pwa-maskable-512x512.png', type: 'image/png' }],
+  ['/firebase-applet-config.json', { file: 'firebase-applet-config.json', type: 'application/json' }]
 ]);
 
 for (const [route, info] of ROOT_PUBLIC_FILES.entries()) {
