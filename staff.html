@@ -304,6 +304,39 @@
     </div>
   </div>
 
+  <!-- 5. PRODUCT IMAGE PREVIEW LIGHTBOX -->
+  <div
+    id="imagePreviewModal"
+    onclick="if (event.target === this) closeImagePreview()"
+    class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4"
+  >
+    <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-100">
+        <div class="min-w-0">
+          <p id="previewSku" class="text-[11px] font-mono font-bold text-slate-500 truncate"></p>
+          <h3 id="previewTitle" class="text-sm font-bold text-slate-900 truncate"></h3>
+        </div>
+        <button
+          type="button"
+          onclick="closeImagePreview()"
+          aria-label="Close image preview"
+          class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg font-bold text-lg leading-none cursor-pointer shrink-0"
+        >
+          ✕
+        </button>
+      </div>
+      <div class="relative aspect-square bg-white p-4 flex items-center justify-center">
+        <img
+          id="previewImg"
+          src=""
+          alt=""
+          referrerpolicy="no-referrer"
+          class="max-w-full max-h-full object-contain"
+        />
+      </div>
+    </div>
+  </div>
+
   <script>
     /**
      * DEFAULT_EMBEDDED_API_URL:
@@ -314,7 +347,8 @@
     const DEFAULT_EMBEDDED_API_URL = 'https://script.google.com/macros/s/AKfycbwhkoH1a85C75O_abr1RRu4AErdOAGEYajm52fk5nEiLV2FQ9EMfLb0fQLnCTSlQPPu/exec';
     const DEMO_PIN = '2026';
 
-    const CATEGORIES = ['All', 'Badminton', 'Cricket', 'Footwear', 'Fitness', 'Indoor', 'Services'];
+    const BASE_CATEGORIES = ['All', 'Badminton', 'Cricket', 'Footwear', 'Fitness', 'Indoor', 'Services'];
+    let categories = [...BASE_CATEGORIES];
     let selectedCategory = 'All';
     let inventoryItems = [];
 
@@ -618,13 +652,58 @@
             sessionStorage.removeItem('rak_staff_pin');
           }
         } else {
-          // Live Google Apps Script API validation
-          const response = await fetch(`${apiUrl}?action=staff_lookup&pin=${encodeURIComponent(pin)}`);
-          const data = await response.json();
+          // Live Google Apps Script API validation (+ parallel public_catalog fetch so thumbnails always match index.html)
+          const [staffRes, publicRes] = await Promise.all([
+            fetch(`${apiUrl}?action=staff_lookup&pin=${encodeURIComponent(pin)}`, { cache: 'no-store' }),
+            fetch(`${apiUrl}?action=public_catalog`, { cache: 'no-store' }).catch(() => null)
+          ]);
+          const data = await staffRes.json();
 
           if (data.status === 'success') {
             sessionStorage.setItem('rak_staff_pin', pin);
-            inventoryItems = data.items || [];
+
+            // Build SKU & Name image lookup map from public_catalog in case staff_lookup omits image_url
+            const imageBySku = new Map();
+            const imageByName = new Map();
+            if (publicRes && publicRes.ok) {
+              try {
+                const publicData = await publicRes.json();
+                const pubItems = Array.isArray(publicData)
+                  ? publicData
+                  : (publicData.items || publicData.products || publicData.data || []);
+                for (const p of pubItems) {
+                  const img = String(p?.image_url || p?.image || p?.photo_url || p?.img_url || '').trim();
+                  if (!img || img === '-') continue;
+                  const skuKey = String(p.sku_id || '').trim().toLowerCase();
+                  const nameKey = String(p.name || '').trim().toLowerCase();
+                  if (skuKey) imageBySku.set(skuKey, img);
+                  if (nameKey) imageByName.set(nameKey, img);
+                }
+              } catch (_) {}
+            }
+
+            inventoryItems = (data.items || [])
+              .filter((item) => {
+                if (!item || !item.name) return false;
+                const name = String(item.name).trim();
+                const sku = String(item.sku_id || '').trim().toUpperCase();
+                return Boolean(name && name !== '-' && !sku.includes('TOTAL') && !sku.includes('AVERAGE'));
+              })
+              .map((item) => {
+                const skuKey = String(item.sku_id || '').trim().toLowerCase();
+                const nameKey = String(item.name || '').trim().toLowerCase();
+                const directImg = String(item.image_url || item.image || item.photo_url || item.img_url || '').trim();
+                const resolvedImg = (directImg && directImg !== '-')
+                  ? directImg
+                  : (imageBySku.get(skuKey) || imageByName.get(nameKey) || '');
+                return {
+                  ...item,
+                  category: normalizeCategoryName(item.category),
+                  image_url: resolvedImg
+                };
+              });
+
+            updateCategoriesFromItems(inventoryItems);
             showDashboard();
             if (!silent) showToast(`Connected to Live Sheet (${inventoryItems.length} SKUs)`);
           } else {
@@ -666,19 +745,44 @@
       showToast('Inventory & prices refreshed');
     }
 
+    function normalizeCategoryName(rawCat) {
+      const cleaned = String(rawCat || '').trim();
+      if (!cleaned || cleaned === '-') return '';
+      if (cleaned.toLowerCase() === 'tabletennis') return 'Table Tennis';
+      return cleaned;
+    }
+
+    function updateCategoriesFromItems(items) {
+      const seen = new Set(BASE_CATEGORIES.map((c) => c.toLowerCase()));
+      const extras = [];
+      for (const item of items) {
+        const cat = normalizeCategoryName(item.category);
+        if (cat && !seen.has(cat.toLowerCase())) {
+          seen.add(cat.toLowerCase());
+          extras.push(cat);
+        }
+      }
+      extras.sort((a, b) => a.localeCompare(b));
+      categories = [...BASE_CATEGORIES, ...extras];
+      if (!categories.some((c) => c.toLowerCase() === selectedCategory.toLowerCase())) {
+        selectedCategory = 'All';
+      }
+      renderCategoryPills();
+    }
+
     function renderCategoryPills() {
       const container = document.getElementById('categoryPills');
-      container.innerHTML = CATEGORIES.map(cat => {
+      container.innerHTML = categories.map(cat => {
         const active = cat === selectedCategory;
         const classes = active
           ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
           : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200';
         return `
           <button
-            onclick="selectCategory('${cat}')"
+            onclick="selectCategory('${escapeHtml(cat).replace(/'/g, "\\'")}')"
             class="px-3 py-1.5 rounded-xl text-xs font-bold border transition whitespace-nowrap cursor-pointer ${classes}"
           >
-            ${cat}
+            ${escapeHtml(cat)}
           </button>
         `;
       }).join('');
@@ -688,6 +792,121 @@
       selectedCategory = cat;
       renderCategoryPills();
       renderInventory();
+    }
+
+    function extractGoogleDriveId(url) {
+      const patterns = [
+        /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i,
+        /drive\.google\.com\/(?:open|uc|thumbnail)\?[^#]*\bid=([a-zA-Z0-9_-]+)/i,
+        /lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/i
+      ];
+      for (const re of patterns) {
+        const m = url.match(re);
+        if (m && m[1]) return m[1];
+      }
+      return null;
+    }
+
+    function resolveImageCandidates(rawUrl, size = 240) {
+      let cleaned = String(rawUrl || '').trim();
+      const formulaMatch = cleaned.match(/^=IMAGE\(\s*["']([^"']+)["']/i);
+      if (formulaMatch && formulaMatch[1]) {
+        cleaned = formulaMatch[1].trim();
+      }
+      if (!cleaned || cleaned === '-' || /^n\/?a$/i.test(cleaned) || /^none$/i.test(cleaned)) {
+        return [];
+      }
+
+      const candidates = [];
+      const addUnique = (u) => {
+        if (u && !candidates.includes(u)) candidates.push(u);
+      };
+
+      const driveId = extractGoogleDriveId(cleaned);
+      if (driveId) {
+        addUnique(`https://lh3.googleusercontent.com/d/${driveId}=w${size}`);
+        addUnique(`https://drive.google.com/thumbnail?id=${driveId}&sz=w${size}`);
+        addUnique(`https://drive.google.com/uc?export=view&id=${driveId}`);
+        return candidates;
+      }
+
+      if (/dropbox\.com\//i.test(cleaned)) {
+        addUnique(cleaned.replace(/[?&]dl=[01]/i, '').replace(/#.*$/, '') + (cleaned.includes('?') ? '&raw=1' : '?raw=1'));
+        return candidates;
+      }
+
+      if (/cdn\.shopify\.com\//i.test(cleaned)) {
+        if (!/[?&]width=/i.test(cleaned)) {
+          addUnique(`${cleaned}${cleaned.includes('?') ? '&' : '?'}width=${size}`);
+        }
+        addUnique(cleaned);
+        return candidates;
+      }
+
+      const catalogMatch = cleaned.match(/^https?:\/\/(?:www\.)?rakstore\.in(\/catalog\/.+)$/i);
+      if (catalogMatch) {
+        addUnique(`.${catalogMatch[1]}`);
+        addUnique(cleaned);
+        return candidates;
+      }
+
+      if (!/^https?:\/\//i.test(cleaned) && !cleaned.startsWith('data:')) {
+        addUnique(cleaned.startsWith('/') ? `.${cleaned}` : `./${cleaned}`);
+        return candidates;
+      }
+
+      addUnique(cleaned);
+      return candidates;
+    }
+
+    function handleImageError(imgEl) {
+      const remaining = (imgEl.dataset.fallbacks || '').split('||').filter(Boolean);
+      if (remaining.length > 0) {
+        const nextUrl = remaining.shift();
+        imgEl.dataset.fallbacks = remaining.join('||');
+        imgEl.src = nextUrl;
+        return;
+      }
+      imgEl.classList.add('hidden');
+      const btn = imgEl.closest('button');
+      if (btn) btn.disabled = true;
+      const fallback = imgEl.nextElementSibling;
+      if (fallback) fallback.classList.remove('hidden');
+    }
+
+    function getCategoryPlaceholderSvg(category) {
+      const cat = String(category || '').toLowerCase();
+      if (cat.includes('badminton')) {
+        return `<svg class="w-6 h-6 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="14.5" cy="9.5" rx="4.5" ry="6" transform="rotate(45 14.5 9.5)" /><path stroke-linecap="round" d="M10.2 13.8L4 20" /></svg>`;
+      }
+      if (cat.includes('cricket')) {
+        return `<svg class="w-6 h-6 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.5 3.5l5 5-9.5 9.5-5-5 9.5-9.5zM6 18l-2.5 2.5" /><circle cx="17.5" cy="17.5" r="2.5" /></svg>`;
+      }
+      if (cat.includes('footwear')) {
+        return `<svg class="w-6 h-6 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15.5V17a2 2 0 002 2h14a2 2 0 002-2v-1c0-1.5-1.2-2.6-2.7-2.8l-3.8-.5-2.6-3.7a1 1 0 00-1.5-.1L8.5 11 5.8 9.7A1 1 0 004.5 10.6L3 15.5z" /></svg>`;
+      }
+      if (cat.includes('fitness')) {
+        return `<svg class="w-6 h-6 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12" /></svg>`;
+      }
+      return `<svg class="w-6 h-6 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path stroke-linecap="round" d="M12 4a13 13 0 010 16M4 12h16" /></svg>`;
+    }
+
+    function openImagePreview(rawUrl, title, sku) {
+      const candidates = resolveImageCandidates(rawUrl, 900);
+      if (candidates.length === 0) return;
+      const img = document.getElementById('previewImg');
+      img.classList.remove('hidden');
+      img.dataset.fallbacks = candidates.slice(1).join('||');
+      img.onerror = () => handleImageError(img);
+      img.src = candidates[0];
+      img.alt = title || 'Product image';
+      document.getElementById('previewTitle').textContent = title || '';
+      document.getElementById('previewSku').textContent = sku || '';
+      document.getElementById('imagePreviewModal').classList.remove('hidden');
+    }
+
+    function closeImagePreview() {
+      document.getElementById('imagePreviewModal').classList.add('hidden');
     }
 
     function renderInventory() {
@@ -725,7 +944,7 @@
         return;
       }
 
-      grid.innerHTML = filtered.map(item => {
+      grid.innerHTML = filtered.map((item, idx) => {
         const gstPercent = Math.round((Number(item.gst_pct) || 0) * 100);
         const gstBadgeClass = gstPercent >= 18
           ? 'bg-purple-100 text-purple-800 border-purple-200'
@@ -741,17 +960,56 @@
         const mrp = Math.round(Number(item.mrp) || 0).toLocaleString('en-IN');
         const netProfit = Math.round(Number(item.net_profit_per_unit) || 0).toLocaleString('en-IN');
 
+        const imgCandidates = resolveImageCandidates(item.image_url, 240);
+        const primaryImg = imgCandidates[0] || '';
+        const fallbackImgs = imgCandidates.slice(1).join('||');
+        const hasImage = Boolean(primaryImg);
+
+        const safeUrlArg = escapeHtml(item.image_url || '').replace(/'/g, "\\'");
+        const safeNameArg = escapeHtml(item.name || '').replace(/'/g, "\\'");
+        const safeSkuArg = escapeHtml(item.sku_id || '').replace(/'/g, "\\'");
+
+        const thumbMarkup = hasImage ? `
+          <button
+            type="button"
+            onclick="openImagePreview('${safeUrlArg}', '${safeNameArg}', '${safeSkuArg}')"
+            title="Tap to enlarge product image"
+            class="relative w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white border border-slate-200 overflow-hidden shrink-0 cursor-pointer hover:border-blue-400 transition group"
+          >
+            <img
+              src="${escapeHtml(primaryImg)}"
+              data-fallbacks="${escapeHtml(fallbackImgs)}"
+              alt="${escapeHtml(item.name)}"
+              loading="${idx < 8 ? 'eager' : 'lazy'}"
+              decoding="async"
+              referrerpolicy="no-referrer"
+              onerror="handleImageError(this)"
+              class="absolute inset-0 w-full h-full object-contain p-1 group-hover:scale-105 transition-transform"
+            />
+            <div class="hidden absolute inset-0 flex items-center justify-center bg-slate-50">
+              ${getCategoryPlaceholderSvg(item.category)}
+            </div>
+          </button>
+        ` : `
+          <div class="relative w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-slate-50 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+            ${getCategoryPlaceholderSvg(item.category)}
+          </div>
+        `;
+
         return `
           <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs hover:border-slate-300 transition">
-            <!-- Top Row: Title + Stock Pill -->
+            <!-- Top Row: Thumbnail + Title + Stock Pill -->
             <div class="flex items-start justify-between gap-3">
-              <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                  <span class="text-[11px] font-mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">${escapeHtml(item.sku_id)}</span>
-                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-md border ${gstBadgeClass}">GST ${gstPercent}%</span>
-                  <span class="text-[11px] font-medium text-slate-500">• ${escapeHtml(item.brand)} • ${escapeHtml(item.category)}</span>
+              <div class="flex items-start gap-3 min-w-0">
+                ${thumbMarkup}
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                    <span class="text-[11px] font-mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">${escapeHtml(item.sku_id)}</span>
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md border ${gstBadgeClass}">GST ${gstPercent}%</span>
+                    <span class="text-[11px] font-medium text-slate-500">• ${escapeHtml(item.brand)} • ${escapeHtml(item.category)}</span>
+                  </div>
+                  <h3 class="font-bold text-slate-900 text-sm sm:text-base leading-snug">${escapeHtml(item.name)}</h3>
                 </div>
-                <h3 class="font-bold text-slate-900 text-sm sm:text-base leading-snug">${escapeHtml(item.name)}</h3>
               </div>
               <span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full border ${stockClass}">
                 ${escapeHtml(item.stock_status)} (${item.stock_qty})
