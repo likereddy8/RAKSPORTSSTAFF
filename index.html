@@ -32,8 +32,22 @@
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
 
   <!-- Seasonal Announcement Banner -->
-  <div class="bg-orange-600 text-white text-center px-4 py-2 text-xs sm:text-sm font-semibold tracking-tight">
-    New Stock In • Visit us at Seshadri Marg, Kondapur
+  <div class="bg-orange-600 text-white px-4 py-2 text-xs sm:text-sm font-semibold tracking-tight">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center">
+      <span>New Stock In • Visit us at Seshadri Marg, Kondapur</span>
+      <a
+        href="https://www.google.com/maps/search/?api=1&amp;query=RAK%20Sports%2C%201st%20Floor%2C%20Seshadri%20Marg%2C%20Raghavendra%20Colony%2C%20Kondapur%2C%20Hyderabad%20500084"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-1 bg-white/15 hover:bg-white/25 active:scale-95 text-white px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-bold transition whitespace-nowrap"
+      >
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z" />
+          <circle cx="12" cy="11" r="2.2" />
+        </svg>
+        Get Directions
+      </a>
+    </div>
   </div>
 
   <!-- Sticky Top Store Header -->
@@ -157,13 +171,27 @@
 
   <!-- Clean Store Footer -->
   <footer class="bg-white border-t border-slate-200 mt-auto">
-    <div class="max-w-5xl mx-auto px-4 py-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-      <div class="space-y-1.5">
+    <div class="max-w-5xl mx-auto px-4 pt-7 pb-24 sm:py-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div class="space-y-2">
         <p class="font-extrabold text-sm tracking-tight text-slate-900">RAK SPORTS</p>
         <p class="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-md">
           1st Floor, Seshadri Marg, Raghavendra Colony, Kondapur, Hyderabad 500084
         </p>
-        <p class="text-xs text-slate-400">rakstore.in • Authentic Sports Equipment &amp; Apparel</p>
+        <div class="flex flex-wrap items-center gap-3 pt-0.5">
+          <a
+            href="https://www.google.com/maps/search/?api=1&amp;query=RAK%20Sports%2C%201st%20Floor%2C%20Seshadri%20Marg%2C%20Raghavendra%20Colony%2C%20Kondapur%2C%20Hyderabad%20500084"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 active:scale-95 border border-slate-200 px-3 py-1.5 rounded-xl transition"
+          >
+            <svg class="w-3.5 h-3.5 text-orange-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z" />
+              <circle cx="12" cy="11" r="2.2" />
+            </svg>
+            Get Directions
+          </a>
+          <p class="text-xs text-slate-400">rakstore.in • Authentic Sports Equipment &amp; Apparel</p>
+        </div>
       </div>
 
       <div class="flex items-center gap-4 text-xs text-slate-400">
@@ -175,6 +203,21 @@
       </div>
     </div>
   </footer>
+
+  <!-- Sticky Floating WhatsApp Button -->
+  <a
+    id="floatingWhatsappBtn"
+    href="https://wa.me/919063390022?text=Hi%20RAK%20Sports%2C%20I%20saw%20your%20catalog%20at%20rakstore.in%20and%20have%20a%20quick%20question."
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="Chat with RAK Sports on WhatsApp"
+    class="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-xs sm:text-sm px-4 py-3 rounded-full shadow-lg shadow-emerald-950/25 ring-2 ring-white/90 transition"
+  >
+    <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0012.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.68-.62-2.96-1.28-4.89-4.27-5.04-4.47-.15-.2-1.2-1.6-1.2-3.05 0-1.45.76-2.16 1.03-2.46.27-.3.59-.37.79-.37h.57c.18 0 .43-.07.67.51.24.59.84 2.04.91 2.19.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.39-.44.52-.15.15-.3.31-.13.61.17.3.77 1.27 1.65 2.06 1.13 1.01 2.09 1.32 2.39 1.47.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.72.81 2.02.96.3.15.49.22.57.35.07.12.07.72-.17 1.4z"/>
+    </svg>
+    <span>WhatsApp</span>
+  </a>
 
   <script>
     /**
@@ -225,6 +268,11 @@
       const headerWa = document.getElementById('headerWhatsappBtn');
       if (headerWa) {
         headerWa.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi RAK SPORTS! I'm browsing rakstore.in and would like to check sports gear availability at your Kondapur store.")}`;
+      }
+
+      const floatingWa = document.getElementById('floatingWhatsappBtn');
+      if (floatingWa) {
+        floatingWa.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi RAK Sports, I saw your catalog at rakstore.in and have a quick question.")}`;
       }
 
       renderCategoryPills();
@@ -334,6 +382,13 @@
           throw new Error(payload.message || 'Catalog unavailable');
         }
 
+        const isTruthyFlag = (val) => {
+          if (typeof val === 'boolean') return val;
+          if (typeof val === 'number') return val === 1;
+          const s = String(val ?? '').trim().toLowerCase();
+          return s === 'true' || s === 'yes' || s === '1';
+        };
+
         // Sanitize strictly to public storefront fields only and exclude summary rows
         catalogItems = rawItems
           .filter((item) => {
@@ -353,7 +408,9 @@
             mrp: Number(item.mrp) || 0,
             offer_price: Number(item.offer_price) || 0,
             image_url: String(item.image_url || item.image || item.photo_url || item.img_url || '').trim(),
-            new_arrival: Boolean(item.new_arrival)
+            new_arrival_badge: isTruthyFlag(
+              item.new_arrival_badge ?? item.New_Arrival_Badge ?? item.new_arrival ?? item.New_Arrival
+            )
           }));
 
         // Prioritize in-stock products with live external/hosted images first so newly added stock shows right away
@@ -623,6 +680,11 @@
                 />
               ` : ''}
               ${placeholderMarkup}
+              ${item.new_arrival_badge ? `
+                <span class="absolute top-3 left-3 z-10 text-[11px] font-bold px-2.5 py-1 rounded-full border border-orange-200 bg-orange-50/95 text-orange-700 backdrop-blur-xs shadow-2xs">
+                  New Arrival
+                </span>
+              ` : ''}
               <span class="absolute top-3 right-3 z-10 text-[11px] font-bold px-2.5 py-1 rounded-full border backdrop-blur-xs ${stockBadgeClass}">
                 ${escapeHtml(stockLabel)}
               </span>
@@ -697,8 +759,7 @@
       getFirestore,
       doc,
       getDocFromServer,
-      setDoc,
-      updateDoc,
+      runTransaction,
       increment,
       serverTimestamp
     } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
@@ -713,12 +774,16 @@
     };
 
     function getTodayIstDateKey() {
-      return new Intl.DateTimeFormat('en-CA', {
+      const parts = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Asia/Kolkata',
         year: 'numeric',
         month: '2-digit',
         day: '2-digit'
-      }).format(new Date());
+      }).formatToParts(new Date());
+      const y = parts.find((p) => p.type === 'year')?.value || '2026';
+      const m = parts.find((p) => p.type === 'month')?.value || '01';
+      const d = parts.find((p) => p.type === 'day')?.value || '01';
+      return `${y}-${m}-${d}`;
     }
 
     function isMobileViewport() {
@@ -791,20 +856,13 @@
         const docPath = `daily_visits/${dateKey}`;
         const docRef = doc(db, 'daily_visits', dateKey);
 
-        const updatePayload = {
-          totalVisits: increment(1),
-          uniqueVisitors: increment(isUnique ? 1 : 0),
-          mobileVisits: increment(mobile ? 1 : 0),
-          desktopVisits: increment(mobile ? 0 : 1),
-          updatedAt: serverTimestamp()
-        };
-
+        let opType = OperationType.WRITE;
         try {
-          await updateDoc(docRef, updatePayload);
-        } catch (updateErr) {
-          if (updateErr?.code === 'not-found') {
-            try {
-              await setDoc(docRef, {
+          await runTransaction(db, async (tx) => {
+            const snap = await tx.get(docRef);
+            if (!snap.exists()) {
+              opType = OperationType.CREATE;
+              tx.set(docRef, {
                 date: dateKey,
                 totalVisits: 1,
                 uniqueVisitors: isUnique ? 1 : 0,
@@ -813,19 +871,26 @@
                 whatsappClicks: 0,
                 updatedAt: serverTimestamp()
               });
-            } catch (createErr) {
-              // Handle simultaneous first-visit race by retrying update once
-              try {
-                await updateDoc(docRef, updatePayload);
-              } catch (retryErr) {
-                handleFirestoreError(retryErr, OperationType.CREATE, docPath);
-                return;
+            } else {
+              opType = OperationType.UPDATE;
+              const updatePayload = {
+                totalVisits: increment(1),
+                updatedAt: serverTimestamp()
+              };
+              if (isUnique) {
+                updatePayload.uniqueVisitors = increment(1);
               }
+              if (mobile) {
+                updatePayload.mobileVisits = increment(1);
+              } else {
+                updatePayload.desktopVisits = increment(1);
+              }
+              tx.update(docRef, updatePayload);
             }
-          } else {
-            handleFirestoreError(updateErr, OperationType.UPDATE, docPath);
-            return;
-          }
+          });
+        } catch (err) {
+          handleFirestoreError(err, opType, docPath);
+          return;
         }
 
         try {
@@ -839,17 +904,14 @@
         const dateKey = getTodayIstDateKey();
         const docPath = `daily_visits/${dateKey}`;
         const docRef = doc(db, 'daily_visits', dateKey);
-        const updatePayload = {
-          whatsappClicks: increment(1),
-          updatedAt: serverTimestamp()
-        };
 
+        let opType = OperationType.WRITE;
         try {
-          await updateDoc(docRef, updatePayload);
-        } catch (updateErr) {
-          if (updateErr?.code === 'not-found') {
-            try {
-              await setDoc(docRef, {
+          await runTransaction(db, async (tx) => {
+            const snap = await tx.get(docRef);
+            if (!snap.exists()) {
+              opType = OperationType.CREATE;
+              tx.set(docRef, {
                 date: dateKey,
                 totalVisits: 0,
                 uniqueVisitors: 0,
@@ -858,16 +920,16 @@
                 whatsappClicks: 1,
                 updatedAt: serverTimestamp()
               });
-            } catch (createErr) {
-              try {
-                await updateDoc(docRef, updatePayload);
-              } catch (retryErr) {
-                handleFirestoreError(retryErr, OperationType.CREATE, docPath);
-              }
+            } else {
+              opType = OperationType.UPDATE;
+              tx.update(docRef, {
+                whatsappClicks: increment(1),
+                updatedAt: serverTimestamp()
+              });
             }
-          } else {
-            handleFirestoreError(updateErr, OperationType.UPDATE, docPath);
-          }
+          });
+        } catch (err) {
+          handleFirestoreError(err, opType, docPath);
         }
       }
 
