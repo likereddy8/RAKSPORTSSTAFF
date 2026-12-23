@@ -177,19 +177,36 @@
     <section id="dashboardView" class="hidden space-y-4">
 
       <!-- Dashboard View Tabs -->
-      <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-1.5 grid grid-cols-2 gap-1.5" role="tablist" aria-label="Staff Dashboard Views">
+      <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-1.5 grid grid-cols-3 gap-1.5" role="tablist" aria-label="Staff Dashboard Views">
         <button
           type="button"
           id="tabInventoryBtn"
           role="tab"
           aria-selected="true"
           onclick="switchDashboardTab('inventory')"
-          class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-xs transition cursor-pointer"
+          class="flex items-center justify-center gap-1.5 py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-xs transition cursor-pointer"
         >
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
           </svg>
-          <span>Inventory &amp; Pricing</span>
+          <span class="hidden sm:inline">Inventory &amp; Pricing</span>
+          <span class="sm:hidden">Inventory</span>
+        </button>
+        <button
+          type="button"
+          id="tabBannerBtn"
+          role="tab"
+          aria-selected="false"
+          onclick="switchDashboardTab('banner')"
+          class="flex items-center justify-center gap-1.5 py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition cursor-pointer"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <circle cx="8.5" cy="10" r="1.5" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 16l-5-5-4 4-2-2-5 5" />
+          </svg>
+          <span class="hidden sm:inline">Store Banner</span>
+          <span class="sm:hidden">Banner</span>
         </button>
         <button
           type="button"
@@ -197,12 +214,13 @@
           role="tab"
           aria-selected="false"
           onclick="switchDashboardTab('visitors')"
-          class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition cursor-pointer"
+          class="flex items-center justify-center gap-1.5 py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition cursor-pointer"
         >
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M7 16v-5m5 5V7m5 9v-3" />
           </svg>
-          <span>Visitor Report</span>
+          <span class="hidden sm:inline">Visitor Report</span>
+          <span class="sm:hidden">Visitors</span>
         </button>
       </div>
 
@@ -387,6 +405,183 @@
                 </tr>
               </tbody>
             </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: STOREFRONT OFFER / SEASONAL / FESTIVAL BANNER MANAGER -->
+      <div id="bannerManagerPanel" class="hidden space-y-4 pb-10">
+
+        <!-- Header & Status Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">Storefront Promo &amp; Festival Banner</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Upload an offer, seasonal, or festival banner to display at the top of <span class="font-semibold text-slate-700">rakstore.in</span>.</p>
+            </div>
+            <span id="bannerLiveStatusBadge" class="self-start sm:self-center text-[11px] font-bold px-2.5 py-1 rounded-full border bg-slate-100 text-slate-600 border-slate-200 whitespace-nowrap">
+              Checking...
+            </span>
+          </div>
+
+          <!-- Store Admin Google Sign-In Bar -->
+          <div id="bannerAuthBar" class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="min-w-0">
+              <p id="bannerAuthStatusText" class="text-xs font-semibold text-slate-700">Sign in with your Store Admin Google account to publish or remove banners.</p>
+              <p id="bannerAuthSubText" class="text-[11px] text-slate-500 mt-0.5">Protects your public homepage banner from unauthorized edits.</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                id="bannerGoogleSignInBtn"
+                onclick="window.signInBannerAdmin && window.signInBannerAdmin()"
+                class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer shadow-xs"
+              >
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
+                  <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>
+                  <path fill="#FBBC05" d="M5.3 14.8c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3L1.6 7.4C.6 9.4 0 11.6 0 12.5s.6 3.1 1.6 5.1l3.7-2.8z"/>
+                  <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5L1.6 17.1C3.5 21 7.4 24 12 24z"/>
+                </svg>
+                <span>Sign in with Google</span>
+              </button>
+              <button
+                type="button"
+                id="bannerGoogleSignOutBtn"
+                onclick="window.signOutBannerAdmin && window.signOutBannerAdmin()"
+                class="hidden text-xs font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-300 px-3 py-1.5 rounded-xl transition cursor-pointer"
+              >
+                Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Banner Error Alert -->
+        <div id="bannerErrorAlert" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-3.5 text-xs font-medium"></div>
+
+        <!-- Live Storefront Preview Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-slate-900">Storefront Preview</h3>
+            <span id="bannerImageMetaBadge" class="text-[11px] font-medium text-slate-500"></span>
+          </div>
+
+          <div id="bannerPreviewStage" class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 overflow-hidden min-h-[140px] flex items-center justify-center relative">
+            <p class="text-xs text-slate-400 px-4 text-center">No banner image selected yet. Upload an offer or festival graphic below to preview.</p>
+          </div>
+        </div>
+
+        <!-- Banner Upload & Configuration Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4">
+
+          <!-- Upload From Device -->
+          <div class="space-y-1.5">
+            <label for="bannerFileInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              1. Upload Banner Image (Recommended: 1200 × 400 px)
+            </label>
+            <label
+              for="bannerFileInput"
+              class="flex flex-col sm:flex-row items-center justify-center gap-3 w-full rounded-2xl border-2 border-dashed border-slate-300 hover:border-orange-500 bg-slate-50 hover:bg-orange-50/40 px-4 py-5 cursor-pointer transition text-center sm:text-left"
+            >
+              <div class="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v11m0-11l-4 4m4-4l4 4" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs sm:text-sm font-bold text-slate-900">Tap to choose banner from Gallery or Computer</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">JPG, PNG, or WebP • Automatically optimized for fast mobile loading</p>
+              </div>
+              <input
+                type="file"
+                id="bannerFileInput"
+                accept="image/jpeg,image/png,image/webp"
+                onchange="window.handleBannerFileSelected && window.handleBannerFileSelected(event)"
+                class="hidden"
+              />
+            </label>
+          </div>
+
+          <!-- Or Paste Image URL -->
+          <div class="space-y-1.5">
+            <label for="bannerUrlInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              Or Paste Image / Google Drive Link (HTTPS)
+            </label>
+            <input
+              type="url"
+              id="bannerUrlInput"
+              oninput="window.handleBannerUrlTyped && window.handleBannerUrlTyped()"
+              placeholder="https://... (optional if you uploaded a file above)"
+              class="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 focus:border-slate-900 focus:outline-none bg-slate-50 focus:bg-white transition"
+            />
+          </div>
+
+          <!-- Optional Campaign Name & WhatsApp Click Message -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+              <label for="bannerAltInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                Offer / Festival Label (Optional)
+              </label>
+              <input
+                type="text"
+                id="bannerAltInput"
+                maxlength="140"
+                oninput="window.updateBannerPreview && window.updateBannerPreview()"
+                placeholder="e.g. Summer Badminton Sale"
+                class="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 focus:border-slate-900 focus:outline-none bg-slate-50 focus:bg-white transition"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="bannerWaMsgInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                WhatsApp Message on Tap (Optional)
+              </label>
+              <input
+                type="text"
+                id="bannerWaMsgInput"
+                maxlength="300"
+                oninput="window.updateBannerPreview && window.updateBannerPreview()"
+                placeholder="e.g. Hi RAK Sports, tell me about the festival offer!"
+                class="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 focus:border-slate-900 focus:outline-none bg-slate-50 focus:bg-white transition"
+              />
+            </div>
+          </div>
+
+          <!-- Show / Hide Toggle -->
+          <div class="flex items-center justify-between gap-3 rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-3">
+            <div>
+              <p class="text-xs sm:text-sm font-bold text-slate-900">Show Banner on rakstore.in</p>
+              <p class="text-[11px] text-slate-500">Turn off to temporarily hide the banner after an offer ends.</p>
+            </div>
+            <label class="inline-flex items-center cursor-pointer shrink-0">
+              <input
+                type="checkbox"
+                id="bannerActiveToggle"
+                checked
+                class="w-5 h-5 accent-orange-600 rounded cursor-pointer"
+              />
+            </label>
+          </div>
+
+          <!-- Save / Remove Actions -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
+            <button
+              type="button"
+              id="publishBannerBtn"
+              onclick="window.publishStoreBanner && window.publishStoreBanner()"
+              class="flex-1 bg-orange-600 hover:bg-orange-500 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-xs sm:text-sm py-3 px-5 rounded-xl shadow-xs transition cursor-pointer"
+            >
+              Publish Banner Live
+            </button>
+            <button
+              type="button"
+              id="removeBannerBtn"
+              onclick="window.removeStoreBanner && window.removeStoreBanner()"
+              class="bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs sm:text-sm py-3 px-4 rounded-xl transition cursor-pointer"
+            >
+              Remove Banner
+            </button>
           </div>
         </div>
       </div>
@@ -901,35 +1096,34 @@
     }
 
     function switchDashboardTab(tab, silent = false) {
-      const isVisitors = tab === 'visitors';
-      const invPanel = document.getElementById('inventoryTabPanel');
-      const visPanel = document.getElementById('visitorReportPanel');
-      const invBtn = document.getElementById('tabInventoryBtn');
-      const visBtn = document.getElementById('tabVisitorBtn');
-      if (!invPanel || !visPanel || !invBtn || !visBtn) return;
-
-      invPanel.classList.toggle('hidden', isVisitors);
-      visPanel.classList.toggle('hidden', !isVisitors);
-
-      invBtn.setAttribute('aria-selected', String(!isVisitors));
-      visBtn.setAttribute('aria-selected', String(isVisitors));
+      const panels = {
+        inventory: { panel: document.getElementById('inventoryTabPanel'), btn: document.getElementById('tabInventoryBtn') },
+        banner: { panel: document.getElementById('bannerManagerPanel'), btn: document.getElementById('tabBannerBtn') },
+        visitors: { panel: document.getElementById('visitorReportPanel'), btn: document.getElementById('tabVisitorBtn') }
+      };
+      if (!panels.inventory.panel || !panels.visitors.panel || !panels.banner.panel) return;
 
       const activeClasses = ['bg-slate-900', 'text-white', 'shadow-xs'];
       const inactiveClasses = ['text-slate-600', 'hover:text-slate-900', 'hover:bg-slate-50'];
 
-      if (isVisitors) {
-        visBtn.classList.add(...activeClasses);
-        visBtn.classList.remove(...inactiveClasses);
-        invBtn.classList.remove(...activeClasses);
-        invBtn.classList.add(...inactiveClasses);
-        if (!silent && typeof window.onVisitorTabOpened === 'function') {
-          window.onVisitorTabOpened();
+      Object.entries(panels).forEach(([key, entry]) => {
+        const isActive = key === tab;
+        entry.panel.classList.toggle('hidden', !isActive);
+        entry.btn.setAttribute('aria-selected', String(isActive));
+        if (isActive) {
+          entry.btn.classList.add(...activeClasses);
+          entry.btn.classList.remove(...inactiveClasses);
+        } else {
+          entry.btn.classList.remove(...activeClasses);
+          entry.btn.classList.add(...inactiveClasses);
         }
-      } else {
-        invBtn.classList.add(...activeClasses);
-        invBtn.classList.remove(...inactiveClasses);
-        visBtn.classList.remove(...activeClasses);
-        visBtn.classList.add(...inactiveClasses);
+      });
+
+      if (!silent && tab === 'visitors' && typeof window.onVisitorTabOpened === 'function') {
+        window.onVisitorTabOpened();
+      }
+      if (!silent && tab === 'banner' && typeof window.onBannerTabOpened === 'function') {
+        window.onBannerTabOpened();
       }
     }
 
@@ -1358,16 +1552,26 @@
     }
   </script>
 
-  <!-- Public Website Visitor Report (Firebase Firestore) -->
+  <!-- Public Website Visitor Report & Store Banner Manager (Firebase Firestore + Auth) -->
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
-    import { getAuth } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
     import {
       getFirestore,
       collection,
       doc,
+      getDoc,
       getDocFromServer,
       getDocs,
+      setDoc,
+      deleteDoc,
+      serverTimestamp,
       query,
       where,
       orderBy,
@@ -1479,6 +1683,10 @@
         firebaseDb = cfg.firestoreDatabaseId
           ? getFirestore(app, cfg.firestoreDatabaseId)
           : getFirestore(app);
+
+        onAuthStateChanged(firebaseAuth, (user) => {
+          updateBannerAuthUi(user);
+        });
 
         // Validate Firestore connectivity once on startup
         try {
@@ -1808,10 +2016,456 @@
       loadVisitorReport(currentRangeDays, false);
     }
 
+    // =========================================================================
+    // STOREFRONT PROMO / SEASONAL / FESTIVAL BANNER MANAGER
+    // =========================================================================
+    const BANNER_DOC_PATH = 'store_banners/hero_banner';
+    const MAX_BANNER_DATA_URI_CHARS = 450000;
+    let draftBannerDataUrl = '';
+    let removeConfirmPending = false;
+    let removeConfirmTimer = null;
+
+    function setBannerError(msg) {
+      const el = document.getElementById('bannerErrorAlert');
+      if (!el) return;
+      if (msg) {
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+        el.textContent = '';
+      }
+    }
+
+    function updateBannerAuthUi(user) {
+      const statusText = document.getElementById('bannerAuthStatusText');
+      const subText = document.getElementById('bannerAuthSubText');
+      const signInBtn = document.getElementById('bannerGoogleSignInBtn');
+      const signOutBtn = document.getElementById('bannerGoogleSignOutBtn');
+      if (!statusText || !subText || !signInBtn || !signOutBtn) return;
+
+      if (user) {
+        statusText.textContent = `Signed in as ${user.email || 'Store Admin'}`;
+        subText.textContent = 'Ready to upload, publish, hide, or remove the live storefront banner.';
+        signInBtn.classList.add('hidden');
+        signOutBtn.classList.remove('hidden');
+      } else {
+        statusText.textContent = 'Sign in with your Store Admin Google account to publish or remove banners.';
+        subText.textContent = 'Protects your public homepage banner from unauthorized edits.';
+        signInBtn.classList.remove('hidden');
+        signOutBtn.classList.add('hidden');
+      }
+    }
+
+    function setBannerLiveBadge(state) {
+      const badge = document.getElementById('bannerLiveStatusBadge');
+      if (!badge) return;
+      badge.className = 'self-start sm:self-center text-[11px] font-bold px-2.5 py-1 rounded-full border whitespace-nowrap';
+      if (state === 'live') {
+        badge.textContent = 'Live on rakstore.in';
+        badge.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+      } else if (state === 'hidden') {
+        badge.textContent = 'Saved (Hidden)';
+        badge.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
+      } else {
+        badge.textContent = 'No Active Banner';
+        badge.classList.add('bg-slate-100', 'text-slate-600', 'border-slate-200');
+      }
+    }
+
+    function getActiveDraftBannerUrl() {
+      const urlInput = document.getElementById('bannerUrlInput');
+      const typed = urlInput ? urlInput.value.trim() : '';
+      return draftBannerDataUrl || typed;
+    }
+
+    function updateBannerPreview() {
+      const stage = document.getElementById('bannerPreviewStage');
+      const metaBadge = document.getElementById('bannerImageMetaBadge');
+      const altInput = document.getElementById('bannerAltInput');
+      const waInput = document.getElementById('bannerWaMsgInput');
+      if (!stage) return;
+
+      const rawUrl = getActiveDraftBannerUrl();
+      if (!rawUrl) {
+        stage.innerHTML = '<p class="text-xs text-slate-400 px-4 text-center">No banner image selected yet. Upload an offer or festival graphic below to preview.</p>';
+        if (metaBadge) metaBadge.textContent = '';
+        return;
+      }
+
+      const candidates = rawUrl.startsWith('data:image/')
+        ? [rawUrl]
+        : (typeof window.resolveImageCandidates === 'function'
+            ? window.resolveImageCandidates(rawUrl, 1200)
+            : [rawUrl]);
+
+      if (candidates.length === 0) {
+        stage.innerHTML = '<p class="text-xs text-rose-600 px-4 text-center">Please upload an image or enter a valid HTTPS image URL.</p>';
+        return;
+      }
+
+      const img = document.createElement('img');
+      img.src = candidates[0];
+      img.alt = (altInput?.value || 'RAK SPORTS Store Banner Preview').trim();
+      img.referrerPolicy = 'no-referrer';
+      img.className = 'w-full h-auto max-h-[300px] object-contain mx-auto block bg-white';
+      const remaining = candidates.slice(1);
+      img.onerror = () => {
+        if (remaining.length > 0) {
+          img.src = remaining.shift();
+        } else {
+          stage.innerHTML = '<p class="text-xs text-rose-600 px-4 text-center">Could not load preview image. Try uploading the image file directly instead.</p>';
+        }
+      };
+
+      stage.innerHTML = '';
+      stage.appendChild(img);
+
+      const waMsg = (waInput?.value || '').trim();
+      if (waMsg) {
+        const pill = document.createElement('span');
+        pill.className = 'absolute bottom-2.5 right-2.5 bg-slate-900/80 text-white text-[10px] font-bold px-2.5 py-1 rounded-full';
+        pill.textContent = 'Tap to Inquire on WhatsApp';
+        stage.appendChild(pill);
+      }
+
+      if (metaBadge) {
+        if (rawUrl.startsWith('data:image/')) {
+          const kb = Math.round((rawUrl.length * 0.75) / 1024);
+          metaBadge.textContent = `Uploaded image • ~${kb} KB`;
+        } else {
+          metaBadge.textContent = 'Linked HTTPS image';
+        }
+      }
+    }
+
+    function compressBannerImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read the selected image file.'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Unsupported or corrupted image file.'));
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              reject(new Error('Browser canvas unavailable.'));
+              return;
+            }
+
+            const widths = [1280, 1080, 900, 720];
+            const qualities = [0.82, 0.72, 0.62, 0.5];
+            let bestDataUrl = '';
+
+            for (const maxW of widths) {
+              const scale = img.width > maxW ? (maxW / img.width) : 1;
+              const targetW = Math.max(1, Math.round(img.width * scale));
+              const targetH = Math.max(1, Math.round(img.height * scale));
+              canvas.width = targetW;
+              canvas.height = targetH;
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, targetW, targetH);
+              ctx.drawImage(img, 0, 0, targetW, targetH);
+
+              for (const q of qualities) {
+                let dataUrl = canvas.toDataURL('image/webp', q);
+                if (!dataUrl.startsWith('data:image/webp;base64,')) {
+                  dataUrl = canvas.toDataURL('image/jpeg', q);
+                }
+                if (dataUrl.length <= MAX_BANNER_DATA_URI_CHARS) {
+                  bestDataUrl = dataUrl;
+                  break;
+                }
+              }
+              if (bestDataUrl) break;
+            }
+
+            if (!bestDataUrl) {
+              reject(new Error('Image is still too large after compression. Please choose a smaller banner image.'));
+              return;
+            }
+            resolve(bestDataUrl);
+          };
+          img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleBannerFileSelected(event) {
+      setBannerError('');
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+
+      if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) {
+        setBannerError('Please select a JPG, PNG, or WebP image.');
+        return;
+      }
+
+      const metaBadge = document.getElementById('bannerImageMetaBadge');
+      if (metaBadge) metaBadge.textContent = 'Optimizing image...';
+
+      try {
+        const compressed = await compressBannerImageFile(file);
+        draftBannerDataUrl = compressed;
+        const urlInput = document.getElementById('bannerUrlInput');
+        if (urlInput) urlInput.value = '';
+        const activeToggle = document.getElementById('bannerActiveToggle');
+        if (activeToggle) activeToggle.checked = true;
+        updateBannerPreview();
+        if (typeof window.showToast === 'function') {
+          window.showToast('Banner image ready — tap Publish Banner Live to update rakstore.in');
+        }
+      } catch (err) {
+        setBannerError(err instanceof Error ? err.message : 'Failed to process banner image.');
+        if (metaBadge) metaBadge.textContent = '';
+      } finally {
+        if (event?.target) event.target.value = '';
+      }
+    }
+
+    function handleBannerUrlTyped() {
+      setBannerError('');
+      draftBannerDataUrl = '';
+      updateBannerPreview();
+    }
+
+    async function loadCurrentStoreBanner() {
+      setBannerError('');
+      try {
+        const db = await ensureFirebaseReady();
+        updateBannerAuthUi(firebaseAuth?.currentUser || null);
+
+        let snap;
+        try {
+          snap = await getDoc(doc(db, 'store_banners', 'hero_banner'));
+        } catch (err) {
+          handleFirestoreError(err, OperationType.GET, BANNER_DOC_PATH);
+        }
+
+        const urlInput = document.getElementById('bannerUrlInput');
+        const altInput = document.getElementById('bannerAltInput');
+        const waInput = document.getElementById('bannerWaMsgInput');
+        const activeToggle = document.getElementById('bannerActiveToggle');
+
+        if (!snap || !snap.exists()) {
+          draftBannerDataUrl = '';
+          if (urlInput) urlInput.value = '';
+          if (altInput) altInput.value = '';
+          if (waInput) waInput.value = '';
+          if (activeToggle) activeToggle.checked = true;
+          setBannerLiveBadge('none');
+          updateBannerPreview();
+          return;
+        }
+
+        const data = snap.data() || {};
+        const storedUrl = String(data.imageUrl || '').trim();
+        if (storedUrl.startsWith('data:image/')) {
+          draftBannerDataUrl = storedUrl;
+          if (urlInput) urlInput.value = '';
+        } else {
+          draftBannerDataUrl = '';
+          if (urlInput) urlInput.value = storedUrl;
+        }
+        if (altInput) altInput.value = String(data.altText || '');
+        if (waInput) waInput.value = String(data.whatsappMessage || '');
+        if (activeToggle) activeToggle.checked = Boolean(data.active);
+
+        if (storedUrl && data.active) {
+          setBannerLiveBadge('live');
+        } else if (storedUrl) {
+          setBannerLiveBadge('hidden');
+        } else {
+          setBannerLiveBadge('none');
+        }
+
+        updateBannerPreview();
+      } catch (err) {
+        console.error('Load store banner error:', err);
+        setBannerError('Could not load current banner settings from Firestore.');
+      }
+    }
+
+    async function signInBannerAdmin() {
+      setBannerError('');
+      try {
+        await ensureFirebaseReady();
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(firebaseAuth, provider);
+        if (typeof window.showToast === 'function') {
+          window.showToast('Signed in as Store Admin');
+        }
+      } catch (err) {
+        const code = err?.code || '';
+        if (code === 'auth/popup-closed-by-user') return;
+        if (code === 'auth/unauthorized-domain') {
+          setBannerError(`Domain "${window.location.hostname}" is not authorized in Firebase Auth yet. Add it in Firebase Console -> Authentication -> Settings -> Authorized domains.`);
+        } else {
+          setBannerError(err instanceof Error ? err.message : 'Google sign-in failed.');
+        }
+      }
+    }
+
+    async function signOutBannerAdmin() {
+      try {
+        await ensureFirebaseReady();
+        await signOut(firebaseAuth);
+        if (typeof window.showToast === 'function') {
+          window.showToast('Signed out of Store Admin');
+        }
+      } catch (err) {
+        setBannerError('Could not sign out right now.');
+      }
+    }
+
+    async function publishStoreBanner() {
+      setBannerError('');
+      const btn = document.getElementById('publishBannerBtn');
+      try {
+        const db = await ensureFirebaseReady();
+        const user = firebaseAuth?.currentUser;
+        if (!user) {
+          setBannerError('Please sign in with your Store Admin Google account above before publishing.');
+          return;
+        }
+
+        const imageUrl = getActiveDraftBannerUrl();
+        const altText = String(document.getElementById('bannerAltInput')?.value || '').trim().slice(0, 140);
+        const whatsappMessage = String(document.getElementById('bannerWaMsgInput')?.value || '').trim().slice(0, 300);
+        const active = Boolean(document.getElementById('bannerActiveToggle')?.checked);
+
+        if (!imageUrl) {
+          setBannerError('Please upload a banner image or paste an HTTPS image link first.');
+          return;
+        }
+
+        const isAllowedUrl = imageUrl.startsWith('https://')
+          || imageUrl.startsWith('data:image/webp;base64,')
+          || imageUrl.startsWith('data:image/jpeg;base64,')
+          || imageUrl.startsWith('data:image/png;base64,');
+
+        if (!isAllowedUrl) {
+          setBannerError('Banner URL must start with https:// or be uploaded from your device.');
+          return;
+        }
+        if (imageUrl.length > 500000) {
+          setBannerError('Banner image exceeds the size limit. Please upload a smaller image.');
+          return;
+        }
+
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = 'Publishing...';
+        }
+
+        try {
+          await setDoc(doc(db, 'store_banners', 'hero_banner'), {
+            id: 'hero_banner',
+            imageUrl,
+            altText,
+            whatsappMessage,
+            active,
+            updatedAt: serverTimestamp(),
+            updatedBy: user.uid
+          });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.WRITE, BANNER_DOC_PATH);
+        }
+
+        setBannerLiveBadge(active ? 'live' : 'hidden');
+        if (typeof window.showToast === 'function') {
+          window.showToast(active ? 'Banner published live on rakstore.in!' : 'Banner saved (currently hidden)');
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        if (msg.includes('Missing or insufficient permissions')) {
+          setBannerError('Your Google account does not have Store Admin permission to update the banner.');
+        } else {
+          setBannerError('Failed to publish banner. Please try again.');
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Publish Banner Live';
+        }
+      }
+    }
+
+    async function removeStoreBanner() {
+      setBannerError('');
+      const btn = document.getElementById('removeBannerBtn');
+      if (!removeConfirmPending) {
+        removeConfirmPending = true;
+        if (btn) btn.textContent = 'Tap again to Remove';
+        clearTimeout(removeConfirmTimer);
+        removeConfirmTimer = setTimeout(() => {
+          removeConfirmPending = false;
+          if (btn) btn.textContent = 'Remove Banner';
+        }, 4000);
+        return;
+      }
+
+      removeConfirmPending = false;
+      clearTimeout(removeConfirmTimer);
+      if (btn) btn.textContent = 'Removing...';
+
+      try {
+        const db = await ensureFirebaseReady();
+        const user = firebaseAuth?.currentUser;
+        if (!user) {
+          setBannerError('Please sign in with your Store Admin Google account above to remove the banner.');
+          return;
+        }
+
+        try {
+          await deleteDoc(doc(db, 'store_banners', 'hero_banner'));
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, BANNER_DOC_PATH);
+        }
+
+        draftBannerDataUrl = '';
+        const urlInput = document.getElementById('bannerUrlInput');
+        const altInput = document.getElementById('bannerAltInput');
+        const waInput = document.getElementById('bannerWaMsgInput');
+        if (urlInput) urlInput.value = '';
+        if (altInput) altInput.value = '';
+        if (waInput) waInput.value = '';
+
+        setBannerLiveBadge('none');
+        updateBannerPreview();
+        if (typeof window.showToast === 'function') {
+          window.showToast('Banner removed from rakstore.in');
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        if (msg.includes('Missing or insufficient permissions')) {
+          setBannerError('Your Google account does not have Store Admin permission to remove the banner.');
+        } else {
+          setBannerError('Failed to remove banner. Please try again.');
+        }
+      } finally {
+        if (btn) btn.textContent = 'Remove Banner';
+      }
+    }
+
+    function onBannerTabOpened() {
+      loadCurrentStoreBanner();
+    }
+
     window.loadVisitorReport = loadVisitorReport;
     window.setReportRange = setReportRange;
     window.exportVisitorReportCsv = exportVisitorReportCsv;
     window.onVisitorTabOpened = onVisitorTabOpened;
+    window.onBannerTabOpened = onBannerTabOpened;
+    window.handleBannerFileSelected = handleBannerFileSelected;
+    window.handleBannerUrlTyped = handleBannerUrlTyped;
+    window.updateBannerPreview = updateBannerPreview;
+    window.signInBannerAdmin = signInBannerAdmin;
+    window.signOutBannerAdmin = signOutBannerAdmin;
+    window.publishStoreBanner = publishStoreBanner;
+    window.removeStoreBanner = removeStoreBanner;
   </script>
 </body>
 </html>

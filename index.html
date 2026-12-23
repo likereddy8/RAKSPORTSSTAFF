@@ -90,6 +90,11 @@
   <!-- Main Catalog Area -->
   <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 sm:py-6 space-y-5">
 
+    <!-- Storefront Promotional / Seasonal / Festival Banner (Managed from staff.html) -->
+    <section id="storeHeroBanner" aria-label="Store offer banner" class="hidden">
+      <!-- Populated dynamically from Firestore store_banners/hero_banner -->
+    </section>
+
     <!-- Search & Category Filter Bar -->
     <section aria-label="Search and filter catalog" class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-xs space-y-3">
       <div class="relative">
@@ -758,6 +763,7 @@
     import {
       getFirestore,
       doc,
+      getDoc,
       getDocFromServer,
       runTransaction,
       increment,
@@ -933,6 +939,83 @@
         }
       }
 
+      // Load active seasonal/festival/offer banner uploaded from staff.html
+      async function loadStoreHeroBanner() {
+        const container = document.getElementById('storeHeroBanner');
+        if (!container) return;
+
+        try {
+          const bannerRef = doc(db, 'store_banners', 'hero_banner');
+          const snap = await getDoc(bannerRef);
+          if (!snap.exists()) return;
+
+          const data = snap.data() || {};
+          const rawUrl = String(data.imageUrl || '').trim();
+          if (!data.active || !rawUrl) return;
+
+          const isSafeUrl = rawUrl.startsWith('https://')
+            || rawUrl.startsWith('data:image/webp;base64,')
+            || rawUrl.startsWith('data:image/jpeg;base64,')
+            || rawUrl.startsWith('data:image/png;base64,');
+          if (!isSafeUrl) return;
+
+          const candidates = rawUrl.startsWith('data:image/')
+            ? [rawUrl]
+            : (typeof window.resolveImageCandidates === 'function'
+                ? window.resolveImageCandidates(rawUrl)
+                : [rawUrl]);
+          if (candidates.length === 0) return;
+
+          const altText = String(data.altText || 'RAK SPORTS Store Offer Banner').trim();
+          const waMsg = String(data.whatsappMessage || '').trim();
+
+          const img = document.createElement('img');
+          img.src = candidates[0];
+          img.alt = altText;
+          img.decoding = 'async';
+          img.loading = 'eager';
+          img.referrerPolicy = 'no-referrer';
+          img.className = 'w-full h-auto max-h-[380px] object-contain mx-auto block';
+
+          const remaining = candidates.slice(1);
+          img.onerror = () => {
+            if (remaining.length > 0) {
+              img.src = remaining.shift();
+            } else {
+              container.classList.add('hidden');
+              container.innerHTML = '';
+            }
+          };
+
+          container.innerHTML = '';
+          if (waMsg) {
+            const waNumber = typeof WHATSAPP_NUMBER === 'string' && WHATSAPP_NUMBER ? WHATSAPP_NUMBER : '919063390022';
+            const link = document.createElement('a');
+            link.href = `https://wa.me/${waNumber}?text=${encodeURIComponent(waMsg)}`;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.setAttribute('aria-label', `${altText} — Inquire on WhatsApp`);
+            link.className = 'block relative rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-xs hover:shadow-md transition group';
+            link.appendChild(img);
+
+            const badge = document.createElement('span');
+            badge.className = 'absolute bottom-3 right-3 inline-flex items-center gap-1.5 bg-slate-900/80 group-hover:bg-emerald-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-full backdrop-blur-xs shadow-sm transition';
+            badge.textContent = 'Tap to Inquire on WhatsApp';
+            link.appendChild(badge);
+            container.appendChild(link);
+          } else {
+            const card = document.createElement('div');
+            card.className = 'rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-xs';
+            card.appendChild(img);
+            container.appendChild(card);
+          }
+
+          container.classList.remove('hidden');
+        } catch (err) {
+          handleFirestoreError(err, OperationType.GET, 'store_banners/hero_banner');
+        }
+      }
+
       document.addEventListener('click', (event) => {
         const link = event.target?.closest?.('a[href*="wa.me/"]');
         if (link) {
@@ -940,7 +1023,7 @@
         }
       });
 
-      await recordStoreVisit();
+      await Promise.all([loadStoreHeroBanner(), recordStoreVisit()]);
     }
 
     initVisitorTracker();
