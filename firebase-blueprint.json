@@ -47,62 +47,6 @@
         "whatsappClicks",
         "updatedAt"
       ]
-    },
-    "StoreBanner": {
-      "title": "StoreBanner",
-      "description": "Seasonal, festival, or offer banner displayed at the top of the public storefront (index.html), managed by verified store admins in staff.html.",
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Fixed singleton document identifier ('hero_banner').",
-          "minLength": 1,
-          "maxLength": 64,
-          "pattern": "^hero_banner$"
-        },
-        "imageUrl": {
-          "type": "string",
-          "description": "HTTPS image URL or compressed base64 image data URI (WebP/JPEG/PNG) for the storefront banner.",
-          "minLength": 0,
-          "maxLength": 500000
-        },
-        "altText": {
-          "type": "string",
-          "description": "Optional campaign name or accessible description for the banner image.",
-          "minLength": 0,
-          "maxLength": 140
-        },
-        "whatsappMessage": {
-          "type": "string",
-          "description": "Optional pre-filled WhatsApp inquiry message when a visitor taps the banner.",
-          "minLength": 0,
-          "maxLength": 300
-        },
-        "active": {
-          "type": "boolean",
-          "description": "Whether the banner is currently visible at the top of index.html."
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp of the latest banner update."
-        },
-        "updatedBy": {
-          "type": "string",
-          "description": "Firebase Auth UID of the verified store admin who updated the banner.",
-          "minLength": 1,
-          "maxLength": 128
-        }
-      },
-      "required": [
-        "id",
-        "imageUrl",
-        "altText",
-        "whatsappMessage",
-        "active",
-        "updatedAt",
-        "updatedBy"
-      ]
     }
   },
   "firestore": {
@@ -111,12 +55,6 @@
         "$ref": "#/entities/DailyVisitStats"
       },
       "description": "One document per IST calendar day (YYYY-MM-DD) storing aggregate public catalog visitor metrics for the staff.html marketing report."
-    },
-    "/store_banners/{bannerId}": {
-      "schema": {
-        "$ref": "#/entities/StoreBanner"
-      },
-      "description": "Singleton storefront hero banner ('hero_banner') uploaded by verified store admins in staff.html and displayed at the top of index.html."
     }
   }
 }

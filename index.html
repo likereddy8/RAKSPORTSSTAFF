@@ -92,7 +92,7 @@
 
     <!-- Storefront Promotional / Seasonal / Festival Banner (Managed from staff.html) -->
     <section id="storeHeroBanner" aria-label="Store offer banner" class="hidden">
-      <!-- Populated dynamically from Firestore store_banners/hero_banner -->
+      <!-- Populated dynamically from Google Sheet CMS tab (Store_Banner -> content) -->
     </section>
 
     <!-- Search & Category Filter Bar -->
@@ -394,6 +394,9 @@
           return s === 'true' || s === 'yes' || s === '1';
         };
 
+        // Render Store_Banner from Google Sheet CMS tab (via Apps Script public_catalog response)
+        renderStoreHeroBanner(extractCmsStoreBanner(payload));
+
         // Sanitize strictly to public storefront fields only and exclude summary rows
         catalogItems = rawItems
           .filter((item) => {
@@ -442,6 +445,150 @@
       } finally {
         setTimeout(() => refreshIcon.classList.remove('animate-spin'), 350);
       }
+    }
+
+    function extractCmsStoreBanner(payload) {
+      if (!payload || typeof payload !== 'object') return null;
+
+      const normalizeEntry = (entry) => {
+        if (!entry) return null;
+        if (typeof entry === 'string') {
+          const trimmed = entry.trim();
+          return trimmed && trimmed !== '-' ? { imageUrl: trimmed, altText: '', whatsappMessage: '', active: true } : null;
+        }
+        if (typeof entry === 'object') {
+          const rawActive = entry.active ?? entry.Active ?? entry.enabled ?? entry.status;
+          let active = true;
+          if (rawActive !== undefined && rawActive !== null && String(rawActive).trim() !== '') {
+            const s = String(rawActive).trim().toLowerCase();
+            active = !(s === 'false' || s === 'no' || s === '0' || s === 'off' || s === 'hidden' || s === 'inactive');
+          }
+          const rawUrl = String(
+            entry.content ?? entry.Content ?? entry.image_url ?? entry.imageUrl ?? entry.url ?? entry.source_url ?? entry.value ?? ''
+          ).trim();
+          if (!rawUrl || rawUrl === '-') return null;
+          return {
+            imageUrl: rawUrl,
+            altText: String(entry.alt_text ?? entry.altText ?? entry.title ?? entry.label ?? '').trim(),
+            whatsappMessage: String(entry.whatsapp_message ?? entry.whatsappMessage ?? entry.wa_message ?? '').trim(),
+            active
+          };
+        }
+        return null;
+      };
+
+      // 1. Direct banner / store_banner field
+      const direct = normalizeEntry(payload.store_banner ?? payload.Store_Banner ?? payload.banner);
+      if (direct) return direct;
+
+      // 2. CMS object map or array of CMS rows ({ key/section/name/id: "Store_Banner", content: "..." })
+      const cms = payload.cms ?? payload.CMS;
+      if (cms && typeof cms === 'object' && !Array.isArray(cms)) {
+        const mapped = normalizeEntry(cms.Store_Banner ?? cms.store_banner ?? cms.STORE_BANNER);
+        if (mapped) return mapped;
+      }
+      if (Array.isArray(cms)) {
+        const match = cms.find((row) => {
+          if (!row || typeof row !== 'object') return false;
+          const rowKey = String(
+            row.key ?? row.Key ?? row.name ?? row.Name ?? row.section ?? row.Section ?? row.id ?? row.ID ?? row.item ?? row.Item ?? ''
+          ).trim().toLowerCase();
+          return rowKey === 'store_banner' || rowKey === 'store banner';
+        });
+        const fromRow = normalizeEntry(match);
+        if (fromRow) return fromRow;
+      }
+
+      // 3. Fallback: ai_content row for Seasonal Banner / Store_Banner
+      if (Array.isArray(payload.ai_content)) {
+        const aiMatch = payload.ai_content.find((row) => {
+          if (!row || typeof row !== 'object') return false;
+          const t = String(row.type || row.id || '').trim().toLowerCase();
+          return t === 'store_banner' || t === 'seasonal banner';
+        });
+        const fromAi = normalizeEntry(aiMatch);
+        if (fromAi) return fromAi;
+      }
+
+      return null;
+    }
+
+    function renderStoreHeroBanner(banner) {
+      const container = document.getElementById('storeHeroBanner');
+      if (!container) return;
+
+      if (!banner || !banner.active || !banner.imageUrl) {
+        container.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+      }
+
+      const rawUrl = String(banner.imageUrl).trim();
+      const isSafeUrl = /^https?:\/\//i.test(rawUrl)
+        || rawUrl.startsWith('/')
+        || rawUrl.startsWith('./')
+        || rawUrl.startsWith('data:image/webp;base64,')
+        || rawUrl.startsWith('data:image/jpeg;base64,')
+        || rawUrl.startsWith('data:image/png;base64,');
+      if (!isSafeUrl) {
+        container.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+      }
+
+      const candidates = rawUrl.startsWith('data:image/')
+        ? [rawUrl]
+        : resolveImageCandidates(rawUrl);
+      if (candidates.length === 0) {
+        container.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+      }
+
+      const altText = banner.altText || 'RAK SPORTS Store Offer Banner';
+      const waMsg = banner.whatsappMessage || '';
+
+      const img = document.createElement('img');
+      img.src = candidates[0];
+      img.alt = altText;
+      img.decoding = 'async';
+      img.loading = 'eager';
+      img.referrerPolicy = 'no-referrer';
+      img.className = 'w-full h-auto max-h-[380px] object-contain mx-auto block';
+
+      const remaining = candidates.slice(1);
+      img.onerror = () => {
+        if (remaining.length > 0) {
+          img.src = remaining.shift();
+        } else {
+          container.classList.add('hidden');
+          container.innerHTML = '';
+        }
+      };
+
+      container.innerHTML = '';
+      if (waMsg) {
+        const link = document.createElement('a');
+        link.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waMsg)}`;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.setAttribute('aria-label', `${altText} — Inquire on WhatsApp`);
+        link.className = 'block relative rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-xs hover:shadow-md transition group';
+        link.appendChild(img);
+
+        const badge = document.createElement('span');
+        badge.className = 'absolute bottom-3 right-3 inline-flex items-center gap-1.5 bg-slate-900/80 group-hover:bg-emerald-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-full backdrop-blur-xs shadow-sm transition';
+        badge.textContent = 'Tap to Inquire on WhatsApp';
+        link.appendChild(badge);
+        container.appendChild(link);
+      } else {
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-xs';
+        card.appendChild(img);
+        container.appendChild(card);
+      }
+
+      container.classList.remove('hidden');
     }
 
     function getCategoryPlaceholderSvg(category) {
@@ -763,7 +910,6 @@
     import {
       getFirestore,
       doc,
-      getDoc,
       getDocFromServer,
       runTransaction,
       increment,
@@ -939,83 +1085,6 @@
         }
       }
 
-      // Load active seasonal/festival/offer banner uploaded from staff.html
-      async function loadStoreHeroBanner() {
-        const container = document.getElementById('storeHeroBanner');
-        if (!container) return;
-
-        try {
-          const bannerRef = doc(db, 'store_banners', 'hero_banner');
-          const snap = await getDoc(bannerRef);
-          if (!snap.exists()) return;
-
-          const data = snap.data() || {};
-          const rawUrl = String(data.imageUrl || '').trim();
-          if (!data.active || !rawUrl) return;
-
-          const isSafeUrl = rawUrl.startsWith('https://')
-            || rawUrl.startsWith('data:image/webp;base64,')
-            || rawUrl.startsWith('data:image/jpeg;base64,')
-            || rawUrl.startsWith('data:image/png;base64,');
-          if (!isSafeUrl) return;
-
-          const candidates = rawUrl.startsWith('data:image/')
-            ? [rawUrl]
-            : (typeof window.resolveImageCandidates === 'function'
-                ? window.resolveImageCandidates(rawUrl)
-                : [rawUrl]);
-          if (candidates.length === 0) return;
-
-          const altText = String(data.altText || 'RAK SPORTS Store Offer Banner').trim();
-          const waMsg = String(data.whatsappMessage || '').trim();
-
-          const img = document.createElement('img');
-          img.src = candidates[0];
-          img.alt = altText;
-          img.decoding = 'async';
-          img.loading = 'eager';
-          img.referrerPolicy = 'no-referrer';
-          img.className = 'w-full h-auto max-h-[380px] object-contain mx-auto block';
-
-          const remaining = candidates.slice(1);
-          img.onerror = () => {
-            if (remaining.length > 0) {
-              img.src = remaining.shift();
-            } else {
-              container.classList.add('hidden');
-              container.innerHTML = '';
-            }
-          };
-
-          container.innerHTML = '';
-          if (waMsg) {
-            const waNumber = typeof WHATSAPP_NUMBER === 'string' && WHATSAPP_NUMBER ? WHATSAPP_NUMBER : '919063390022';
-            const link = document.createElement('a');
-            link.href = `https://wa.me/${waNumber}?text=${encodeURIComponent(waMsg)}`;
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-            link.setAttribute('aria-label', `${altText} — Inquire on WhatsApp`);
-            link.className = 'block relative rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-xs hover:shadow-md transition group';
-            link.appendChild(img);
-
-            const badge = document.createElement('span');
-            badge.className = 'absolute bottom-3 right-3 inline-flex items-center gap-1.5 bg-slate-900/80 group-hover:bg-emerald-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-full backdrop-blur-xs shadow-sm transition';
-            badge.textContent = 'Tap to Inquire on WhatsApp';
-            link.appendChild(badge);
-            container.appendChild(link);
-          } else {
-            const card = document.createElement('div');
-            card.className = 'rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-xs';
-            card.appendChild(img);
-            container.appendChild(card);
-          }
-
-          container.classList.remove('hidden');
-        } catch (err) {
-          handleFirestoreError(err, OperationType.GET, 'store_banners/hero_banner');
-        }
-      }
-
       document.addEventListener('click', (event) => {
         const link = event.target?.closest?.('a[href*="wa.me/"]');
         if (link) {
@@ -1023,7 +1092,7 @@
         }
       });
 
-      await Promise.all([loadStoreHeroBanner(), recordStoreVisit()]);
+      await recordStoreVisit();
     }
 
     initVisitorTracker();
