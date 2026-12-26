@@ -1,0 +1,2449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAK Sports — Counter GST Point of Sale (POS)</title>
+  <meta name="description" content="Internal PIN-protected GST Point of Sale and invoice billing system for RAK Sports, Kondapur, Hyderabad." />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RAK POS" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="shortcut icon" href="./favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Print-Ready A4 & 80mm GST Tax Invoice Styles */
+    @media print {
+      @page {
+        margin: 10mm;
+      }
+      body.print-80mm {
+        width: 80mm;
+        margin: 0;
+        padding: 0;
+        background: #ffffff !important;
+      }
+      body * {
+        visibility: hidden;
+      }
+      #invoicePrintArea,
+      #invoicePrintArea * {
+        visibility: visible;
+      }
+      #invoicePrintArea {
+        position: fixed;
+        inset: 0;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        overflow: visible !important;
+      }
+      body.print-80mm #invoicePrintArea {
+        width: 76mm !important;
+        max-width: 76mm !important;
+        padding: 2mm !important;
+        font-size: 11px !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Sticky Top App Header -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md no-print">
+    <div class="max-w-[1440px] mx-auto px-4 py-2.5 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="h-9 px-2 py-1 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-sm ring-1 ring-white/20">
+          <img
+            src="data:image/jpeg;base64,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"
+            alt="RAK Sports"
+            class="h-7 w-auto object-contain select-none"
+          />
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-sm sm:text-base tracking-tight whitespace-nowrap truncate">RAK Sports POS</h1>
+            <span id="modeLabel" class="text-[11px] font-medium text-slate-300 whitespace-nowrap hidden sm:inline">· Live Sheets</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="recentBillsBtn"
+          type="button"
+          onclick="openRecentBillsModal()"
+          class="hidden items-center gap-1.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer border border-slate-700 whitespace-nowrap shrink-0"
+          title="View today's bills"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+          <span class="hidden sm:inline">Bills (<span id="recentBillsCount" class="tabular-nums">0</span>)</span>
+          <span class="sm:hidden tabular-nums" id="recentBillsCountMobile">0</span>
+        </button>
+
+        <button
+          id="refreshBtn"
+          type="button"
+          onclick="refreshInventory()"
+          class="hidden items-center gap-1.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer border border-slate-700 whitespace-nowrap shrink-0"
+          title="Refresh live stock from Google Sheet"
+        >
+          <svg id="refreshIcon" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden md:inline">Sync Stock</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="openSettingsModal()"
+          title="Configure Apps Script API URL & Store GSTIN"
+          class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 transition cursor-pointer border border-slate-700 shrink-0"
+          aria-label="POS Settings"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
+
+        <button
+          id="lockBtn"
+          type="button"
+          onclick="lockPos()"
+          class="hidden items-center gap-1.5 bg-rose-600 hover:bg-rose-500 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer whitespace-nowrap shrink-0"
+          title="Lock POS Screen"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0110 0v4" />
+          </svg>
+          <span class="hidden sm:inline">Lock</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toastBanner" role="status" aria-live="polite" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-md w-[92%] bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center justify-between gap-3 no-print">
+    <span id="toastMessage">Action completed</span>
+    <button type="button" onclick="hideToast()" class="text-slate-400 hover:text-white font-bold px-1 cursor-pointer" aria-label="Dismiss notification">✕</button>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 py-4 sm:py-5 no-print">
+
+    <!-- 1. PIN-PROTECTED ACCESS GATE -->
+    <section id="pinGate" class="max-w-md mx-auto mt-6 sm:mt-14">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 text-center shadow-xs">
+        <div class="w-14 h-14 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center mx-auto mb-4 border border-blue-100">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0110 0v4" />
+          </svg>
+        </div>
+
+        <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">GST Billing POS Access</h2>
+        <p class="text-sm text-slate-500 mt-1.5">
+          Enter 4-digit RAK Sports store PIN to open counter billing, live stock deduction, and GST invoicing.
+        </p>
+
+        <div class="mt-6">
+          <input
+            type="password"
+            id="pinInput"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="••••"
+            aria-label="Enter 4-digit store PIN"
+            class="w-48 text-center text-2xl font-extrabold tracking-[0.45em] py-3 px-4 rounded-2xl border-2 border-slate-300 focus:border-blue-600 focus:outline-none bg-slate-50 text-slate-900 transition tabular-nums"
+          />
+        </div>
+
+        <p id="pinError" class="text-xs font-semibold text-rose-600 mt-2.5 min-h-[18px]"></p>
+
+        <button
+          id="unlockBtn"
+          type="button"
+          onclick="handleUnlock()"
+          class="mt-2 w-full bg-blue-700 hover:bg-blue-600 active:scale-[0.99] text-white font-bold py-3.5 px-6 rounded-2xl shadow-xs transition cursor-pointer text-sm sm:text-base"
+        >
+          Unlock Counter POS
+        </button>
+
+        <div class="mt-6 bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 text-left text-xs text-slate-600 leading-relaxed">
+          <p class="font-semibold text-slate-800">RAK Sports · Kondapur, Hyderabad</p>
+          <p class="mt-1">
+            Uses your existing 4-digit Staff PIN (Demo fallback PIN: <code class="bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold tabular-nums">2026</code>). Configure API URL or Store GSTIN via Settings.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. POS WORKSPACE (LEFT CATALOG + RIGHT BILLING CART) -->
+    <section id="posWorkspace" class="hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- LEFT PANEL: PRODUCT SEARCH, CATEGORY FILTERS & PRODUCT GRID -->
+        <div class="lg:col-span-7 xl:col-span-7 space-y-4">
+          <!-- Search & Category Filter Bar -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <div class="relative flex-1">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" />
+                  <path stroke-linecap="round" d="M21 21l-4.35-4.35" />
+                </svg>
+                <input
+                  type="search"
+                  id="searchInput"
+                  oninput="renderCatalog()"
+                  placeholder="Search item name, SKU, brand, or HSN code... (Press /)"
+                  aria-label="Search inventory products"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white focus:outline-none text-sm font-medium text-slate-900 transition"
+                />
+              </div>
+
+              <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer shrink-0 select-none">
+                <input
+                  type="checkbox"
+                  id="inStockOnlyToggle"
+                  onchange="renderCatalog()"
+                  class="w-4 h-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600 cursor-pointer"
+                />
+                <span>In stock only</span>
+              </label>
+            </div>
+
+            <!-- Category Filter Pills -->
+            <div id="categoryPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" role="group" aria-label="Filter products by category">
+              <!-- Populated dynamically -->
+            </div>
+
+            <!-- Quiet Catalog Summary Row -->
+            <div class="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-100">
+              <span id="catalogSummary" class="tabular-nums">Loading inventory...</span>
+              <span id="apiSourceNote" class="text-slate-500 truncate max-w-[55%] text-right"></span>
+            </div>
+          </div>
+
+          <!-- Clickable Product Grid -->
+          <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-20 lg:pb-6">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- RIGHT PANEL: BILLING CART, GST SUMMARY & CHECKOUT ACTIONS -->
+        <aside id="billingCartPanel" class="lg:col-span-5 xl:col-span-5 lg:sticky lg:top-[68px]">
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <!-- Cart Header -->
+            <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50/70">
+              <div>
+                <h2 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Current Bill</h2>
+                <p class="text-xs text-slate-500 mt-0.5 tabular-nums">
+                  <span id="cartItemMeta">0 items · 0 units</span>
+                  <span aria-hidden="true"> · </span>
+                  <span id="activeInvoicePreviewNo">Draft</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                id="clearCartBtn"
+                onclick="clearCart()"
+                class="hidden text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap"
+              >
+                Clear Bill
+              </button>
+            </div>
+
+            <!-- Floor Price Alert Strip (Shown only when any cart item is below Min Floor) -->
+            <div id="cartFloorWarningBanner" class="hidden px-4 py-2.5 bg-amber-50 border-b border-amber-200 text-xs text-amber-900 flex items-start gap-2">
+              <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+              </svg>
+              <span id="cartFloorWarningText" class="font-medium leading-snug">One or more items are billed below minimum floor price.</span>
+            </div>
+
+            <!-- Itemized Cart List -->
+            <div id="cartItemsContainer" class="divide-y divide-slate-100 max-h-[340px] lg:max-h-[320px] overflow-y-auto">
+              <!-- Empty state or cart rows -->
+            </div>
+
+            <!-- Customer Details & Payment Mode -->
+            <div class="px-4 py-3.5 border-t border-slate-200 bg-slate-50/50 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label for="customerName" class="block text-xs font-semibold text-slate-700 mb-1">Customer Name</label>
+                  <input
+                    type="text"
+                    id="customerName"
+                    oninput="syncWhatsAppLink()"
+                    placeholder="Walk-in Customer"
+                    class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 focus:border-blue-600 focus:outline-none text-xs sm:text-sm text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label for="customerPhone" class="block text-xs font-semibold text-slate-700 mb-1">Phone (WhatsApp)</label>
+                  <input
+                    type="tel"
+                    id="customerPhone"
+                    inputmode="numeric"
+                    maxlength="14"
+                    oninput="syncWhatsAppLink()"
+                    placeholder="9876543210"
+                    class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 focus:border-blue-600 focus:outline-none text-xs sm:text-sm text-slate-900 tabular-nums"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label for="customerGstin" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Customer GSTIN <span class="font-normal text-slate-400">(optional, for B2B bill)</span>
+                </label>
+                <input
+                  type="text"
+                  id="customerGstin"
+                  maxlength="15"
+                  oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); validateGstinInput(); syncWhatsAppLink();"
+                  placeholder="e.g. 36ABCDE1234F1Z5"
+                  class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 focus:border-blue-600 focus:outline-none text-xs sm:text-sm font-mono uppercase text-slate-900 tracking-wide"
+                />
+                <p id="gstinHint" class="text-[11px] text-amber-700 mt-1 hidden">GSTIN should be 15 characters (e.g. 36ABCDE1234F1Z5).</p>
+              </div>
+
+              <!-- Payment Mode Segmented Selector -->
+              <div>
+                <span class="block text-xs font-semibold text-slate-700 mb-1.5">Payment Mode</span>
+                <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-200/70 rounded-xl" role="radiogroup" aria-label="Payment Mode">
+                  <button
+                    type="button"
+                    data-pay-mode="UPI"
+                    onclick="selectPaymentMode('UPI')"
+                    class="pay-mode-btn py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer bg-slate-900 text-white shadow-xs"
+                  >
+                    UPI
+                  </button>
+                  <button
+                    type="button"
+                    data-pay-mode="Cash"
+                    onclick="selectPaymentMode('Cash')"
+                    class="pay-mode-btn py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer text-slate-700 hover:text-slate-900"
+                  >
+                    Cash
+                  </button>
+                  <button
+                    type="button"
+                    data-pay-mode="Card"
+                    onclick="selectPaymentMode('Card')"
+                    class="pay-mode-btn py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer text-slate-700 hover:text-slate-900"
+                  >
+                    Card
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- GST-Inclusive Tax Breakdown -->
+            <div class="px-4 py-3.5 border-t border-slate-200 space-y-1.5 text-xs sm:text-sm">
+              <div class="flex items-center justify-between text-slate-600">
+                <span>Taxable Value (Excl. GST)</span>
+                <span id="summaryTaxable" class="font-semibold text-slate-800 tabular-nums">₹0.00</span>
+              </div>
+              <div class="flex items-center justify-between text-slate-600">
+                <span>CGST (Half of GST)</span>
+                <span id="summaryCgst" class="font-medium text-slate-700 tabular-nums">₹0.00</span>
+              </div>
+              <div class="flex items-center justify-between text-slate-600">
+                <span>SGST (Half of GST)</span>
+                <span id="summarySgst" class="font-medium text-slate-700 tabular-nums">₹0.00</span>
+              </div>
+              <div id="summarySavingsRow" class="hidden flex items-center justify-between text-emerald-700 text-xs pt-0.5">
+                <span>Customer Savings vs MRP</span>
+                <span id="summarySavings" class="font-semibold tabular-nums">₹0</span>
+              </div>
+              <div class="pt-2.5 mt-2 border-t border-slate-200 flex items-baseline justify-between">
+                <div>
+                  <span class="text-sm font-bold text-slate-900">Grand Total</span>
+                  <span class="block text-[11px] text-slate-500">Inclusive of all GST taxes</span>
+                </div>
+                <span id="summaryGrandTotal" class="text-2xl font-extrabold text-slate-900 tabular-nums">₹0.00</span>
+              </div>
+            </div>
+
+            <!-- Checkout Action Buttons -->
+            <div class="px-4 pb-4 pt-1 space-y-2.5">
+              <button
+                type="button"
+                id="completeSaleBtn"
+                onclick="completeSale()"
+                disabled
+                class="w-full py-3.5 px-4 rounded-xl bg-blue-700 hover:bg-blue-600 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed active:scale-[0.99] text-white font-bold text-sm transition cursor-pointer flex items-center justify-center gap-2 shadow-xs"
+              >
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+                <span id="completeSaleBtnText">Complete Sale &amp; Deduct Stock</span>
+              </button>
+
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  id="printInvoiceBtn"
+                  onclick="openInvoiceModal()"
+                  disabled
+                  class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
+                >
+                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z" />
+                  </svg>
+                  <span>Print Invoice</span>
+                </button>
+
+                <a
+                  id="whatsappBillBtn"
+                  href="#"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onclick="return handleWhatsAppClick(event)"
+                  aria-disabled="true"
+                  class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap opacity-50 pointer-events-none"
+                >
+                  <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20.52 3.48A11.82 11.82 0 0012.04 0C5.46 0 .11 5.35.11 11.93c0 2.1.55 4.15 1.59 5.96L0 24l6.29-1.65a11.88 11.88 0 005.75 1.47h.01c6.58 0 11.93-5.35 11.93-11.93 0-3.19-1.24-6.18-3.46-8.41zM12.05 21.8h-.01a9.87 9.87 0 01-5.04-1.38l-.36-.21-3.73.98.99-3.64-.24-.37a9.86 9.86 0 01-1.52-5.25c0-5.46 4.44-9.9 9.91-9.9 2.65 0 5.13 1.03 7 2.9a9.84 9.84 0 012.9 7c0 5.46-4.44 9.87-9.9 9.87zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.08 4.5.71.31 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/>
+                  </svg>
+                  <span>Send on WhatsApp</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Jump-to-Cart Sticky Bar (Only shown on small screens when cart has items) -->
+  <div id="mobileCartBar" class="fixed bottom-3 left-3 right-3 z-20 lg:hidden hidden no-print">
+    <button
+      type="button"
+      onclick="scrollToBillingCart()"
+      class="w-full bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-lg border border-slate-700 flex items-center justify-between text-sm font-bold cursor-pointer"
+    >
+      <span id="mobileCartCount" class="tabular-nums">0 items in bill</span>
+      <span class="flex items-center gap-2">
+        <span id="mobileCartTotal" class="text-emerald-300 tabular-nums">₹0.00</span>
+        <span class="text-xs font-semibold text-slate-300">View Bill ↓</span>
+      </span>
+    </button>
+  </div>
+
+  <!-- PRINT-READY GST TAX INVOICE MODAL -->
+  <div id="invoiceModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- Modal Toolbar (Hidden in Print) -->
+      <div class="px-4 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2 no-print shrink-0">
+        <div class="flex items-center gap-3">
+          <h3 class="text-sm font-bold">GST Tax Invoice</h3>
+          <span id="invoiceSyncBadge" class="text-[11px] font-medium text-emerald-300"></span>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <!-- Format Switcher: A4 vs 80mm -->
+          <div class="flex items-center bg-slate-800 p-0.5 rounded-lg border border-slate-700 text-xs">
+            <button
+              type="button"
+              id="fmtA4Btn"
+              onclick="setInvoiceFormat('a4')"
+              class="px-2.5 py-1 rounded-md font-semibold bg-white text-slate-900 cursor-pointer transition"
+            >
+              A4 Print
+            </button>
+            <button
+              type="button"
+              id="fmt80Btn"
+              onclick="setInvoiceFormat('80mm')"
+              class="px-2.5 py-1 rounded-md font-semibold text-slate-300 hover:text-white cursor-pointer transition"
+            >
+              80mm Thermal
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onclick="printActiveInvoice()"
+            class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z" />
+            </svg>
+            <span>Print</span>
+          </button>
+
+          <a
+            id="modalWhatsAppBtn"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5"
+          >
+            <span>WhatsApp</span>
+          </a>
+
+          <button
+            type="button"
+            onclick="copyInvoiceText()"
+            class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition cursor-pointer"
+          >
+            Copy Text
+          </button>
+
+          <button
+            type="button"
+            onclick="closeInvoiceModal()"
+            class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer"
+            aria-label="Close Invoice"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Printable Invoice Canvas -->
+      <div class="p-4 sm:p-6 overflow-y-auto bg-slate-100 flex-1">
+        <div id="invoicePrintArea" class="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 mx-auto shadow-xs text-slate-900">
+          <!-- Rendered dynamically for A4 or 80mm -->
+        </div>
+      </div>
+
+      <!-- Modal Footer (New Bill shortcut after completed sale) -->
+      <div id="invoiceModalFooter" class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 no-print shrink-0">
+        <span id="invoiceModalStatusNote" class="text-xs text-slate-600">Preview invoice before printing or sharing.</span>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="startNewBillBtn"
+            onclick="startNewBillAfterSale()"
+            class="hidden px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer"
+          >
+            Start New Bill
+          </button>
+          <button
+            type="button"
+            onclick="closeInvoiceModal()"
+            class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold transition cursor-pointer"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECENT BILLS MODAL (Today's Local Bill History) -->
+  <div id="recentBillsModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Recent Counter Bills</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Saved locally on this counter device for instant reprint or WhatsApp resend.</p>
+        </div>
+        <button type="button" onclick="closeRecentBillsModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2 cursor-pointer" aria-label="Close">✕</button>
+      </div>
+      <div id="recentBillsList" class="divide-y divide-slate-100 overflow-y-auto flex-1">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL (Apps Script URL & Store GSTIN) -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">POS &amp; Store Settings</h3>
+        <button type="button" onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2 cursor-pointer" aria-label="Close Settings">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="apiUrlInput" class="block text-xs font-bold text-slate-700 mb-1">Google Apps Script Web App URL</label>
+          <input
+            type="url"
+            id="apiUrlInput"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white focus:outline-none text-xs font-mono text-slate-900"
+          />
+          <p class="text-[11px] text-slate-500 mt-1">Leave blank to test offline with 10 sample RAK Store SKUs (PIN: 2026).</p>
+        </div>
+
+        <div>
+          <label for="storeGstinInput" class="block text-xs font-bold text-slate-700 mb-1">RAK Sports GSTIN (Printed on Tax Invoice)</label>
+          <input
+            type="text"
+            id="storeGstinInput"
+            maxlength="15"
+            oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '')"
+            placeholder="e.g. 36XXXXX0000X1Z5 (optional)"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white focus:outline-none text-xs font-mono uppercase text-slate-900"
+          />
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 pt-2">
+        <button
+          type="button"
+          onclick="saveSettings()"
+          class="flex-1 bg-blue-700 hover:bg-blue-600 text-white font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition cursor-pointer"
+        >
+          Save Settings
+        </button>
+        <button
+          type="button"
+          onclick="resetToDemoMode()"
+          class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 px-3.5 rounded-xl text-xs sm:text-sm transition cursor-pointer"
+        >
+          Demo Mode
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // RAK SPORTS POS — CONFIGURATION & STORE CONSTANTS
+    // =========================================================================
+    const DEFAULT_EMBEDDED_API_URL = 'https://script.google.com/macros/s/AKfycbwhkoH1a85C75O_abr1RRu4AErdOAGEYajm52fk5nEiLV2FQ9EMfLb0fQLnCTSlQPPu/exec';
+    const DEMO_PIN = '2026';
+
+    const STORE_INFO = {
+      name: 'RAK Sports',
+      address: '1st Floor, Seshadri Marg, Raghavendra Colony, Kondapur, Hyderabad 500084',
+      state: 'Telangana',
+      stateCode: '36',
+      phone: '+91 90633 90022',
+      website: 'rakstore.in'
+    };
+
+    const BASE_CATEGORIES = ['All', 'Badminton', 'Cricket', 'Footwear', 'Fitness', 'Indoor', 'Services'];
+
+    // 10 Sample RAK Store SKUs for offline/demo fallback (identical schema to staff.html)
+    const SAMPLE_RAK_INVENTORY = [
+      {
+        sku_id: 'RAK-BD-001',
+        name: 'Yonex Astrox Attack 10 DG Graphite Racket',
+        category: 'Badminton',
+        brand: 'Yonex',
+        hsn: '9506',
+        stock_qty: 8,
+        stock_status: 'In Stock',
+        mrp: 3590,
+        offer_price: 2590,
+        gst_pct: 0.05,
+        min_floor_price: 2132,
+        image_url: ''
+      },
+      {
+        sku_id: 'RAK-BD-002',
+        name: 'Yonex Mavis 350 Nylon Shuttlecock (Tube of 6)',
+        category: 'Badminton',
+        brand: 'Yonex',
+        hsn: '9506',
+        stock_qty: 24,
+        stock_status: 'In Stock',
+        mrp: 1150,
+        offer_price: 960,
+        gst_pct: 0.05,
+        min_floor_price: 870,
+        image_url: ''
+      },
+      {
+        sku_id: 'RAK-CR-003',
+        name: 'SG Club White Alum Tanned Leather Cricket Ball',
+        category: 'Cricket',
+        brand: 'SG',
+        hsn: '9506',
+        stock_qty: 15,
+        stock_status: 'In Stock',
+        mrp: 649,
+        offer_price: 520,
+        gst_pct: 0.05,
+        min_floor_price: 459,
+        image_url: ''
+      },
+      {
+        sku_id: 'RAK-CR-004',
+        name: 'SS Ton Reserve Edition English Willow Bat (SH)',
+        category: 'Cricket',
+        brand: 'SS',
+        hsn: '9506',
+        stock_qty: 3,
+        stock_status: 'Low Stock',
+        mrp: 9800,
+        offer_price: 7850,
+        gst_pct: 0.05,
+        min_floor_price: 6552,
+        image_url: ''
+      },
+      {
+        sku_id: 'RAK-FW-005',
+        name: 'TenxU Cricklite Rubber Studs Cricket Shoes',
+        category: 'Footwear',
+        brand: 'TenxU',
+        hsn: '6404',
+        stock_qty: 6,
+        stock_status: 'In Stock',
+        mrp: 1999,
+        offer_price: 1595,
+        gst_pct: 0.05,
+        min_floor_price: 1279,
+        image_url: ''
+      },
+      {
+        sku_id: 'RAK-SV-006',
+        name: 'Badminton Racket Gutting / Stringing (BG-65)',
+        category: 'Services',
+        brand: 'Yonex',
+        hsn: '9506',
+        stock_qty: 40,
+        stock_status: 'In Stock',
+        mrp: 650,
+        offer_price: 550,
+        gst_pct: 0.05,
+        min_floor_price: 365,
+        image_url: ''
+      },
+      {
+        sku_id: 'RAK-FT-007',
+        name: 'Boldfit Anti-Skid EVA Yoga & Exercise Mat (6mm)',
+        category: 'Fitness',
+        brand: 'Boldfit',
+        hsn: '3926',
+        stock_qty: 12,
+        stock_status: 'In Stock',
+        mrp: 999,
+        offer_price: 695,
+        gst_pct: 0.18,
+        min_floor_price: 561,
+        image_url: ''
+      },
+      {
+        sku_id: 'RAK-IN-008',
+        name: 'Super Striker Tournament Ply Carrom Board (32")',
+        category: 'Indoor',
+        brand: 'Synco',
+        hsn: '9504',
+        stock_qty: 2,
+        stock_status: 'Low Stock',
+        mrp: 3200,
+        offer_price: 2550,
+        gst_pct: 0.18,
+        min_floor_price: 2237,
+        image_url: ''
+      },
+      {
+        sku_id: 'RAK-FT-009',
+        name: 'High-Speed Bearing Steel Skipping Rope',
+        category: 'Fitness',
+        brand: 'Strauss',
+        hsn: '9506',
+        stock_qty: 18,
+        stock_status: 'In Stock',
+        mrp: 499,
+        offer_price: 345,
+        gst_pct: 0.05,
+        min_floor_price: 247,
+        image_url: ''
+      },
+      {
+        sku_id: 'RAK-FT-010',
+        name: 'PVC Hex Dumbbell Pair (5 kg × 2 = 10 kg)',
+        category: 'Fitness',
+        brand: 'Kore',
+        hsn: '9506',
+        stock_qty: 0,
+        stock_status: 'Out of Stock',
+        mrp: 1499,
+        offer_price: 1095,
+        gst_pct: 0.05,
+        min_floor_price: 877,
+        image_url: ''
+      }
+    ];
+
+    // =========================================================================
+    // APP STATE
+    // =========================================================================
+    let categories = [...BASE_CATEGORIES];
+    let selectedCategory = 'All';
+    let inventoryItems = [];
+    let cart = []; // [{ sku_id, name, brand, hsn, mrp, offer_price, unit_price, min_floor_price, gstRate, stock_qty, qty }]
+    let paymentMode = 'UPI';
+    let activeInvoiceFormat = 'a4'; // 'a4' | '80mm'
+    let activeInvoiceSnapshot = null; // Currently displayed invoice in modal
+    let lastCompletedSale = false;
+    let toastTimer = null;
+
+    // =========================================================================
+    // HELPERS: STORAGE, FORMATTING, GST MATH & IMAGE URL NORMALIZATION
+    // =========================================================================
+    function getActiveApiUrl() {
+      const stored = localStorage.getItem('rak_apps_script_url');
+      if (stored !== null) return stored.trim();
+      return DEFAULT_EMBEDDED_API_URL.trim();
+    }
+
+    function getStoreGstin() {
+      return (localStorage.getItem('rak_store_gstin') || '').trim().toUpperCase();
+    }
+
+    function normalizeGstRate(raw) {
+      const n = Number(raw);
+      if (!Number.isFinite(n) || n <= 0) return 0;
+      return n > 1 ? (n / 100) : n;
+    }
+
+    function round2(num) {
+      return Math.round((Number(num) + Number.EPSILON) * 100) / 100;
+    }
+
+    function formatINR(num, decimals = 2) {
+      const val = Number(num) || 0;
+      return '₹' + val.toLocaleString('en-IN', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function formatINRCompact(num) {
+      const val = Number(num) || 0;
+      const isWhole = Math.abs(val - Math.round(val)) < 0.005;
+      return formatINR(val, isWhole ? 0 : 2);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getIstDateStamp() {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(new Date());
+      const y = parts.find(p => p.type === 'year')?.value || '2026';
+      const m = parts.find(p => p.type === 'month')?.value || '01';
+      const d = parts.find(p => p.type === 'day')?.value || '01';
+      return `${y}${m}${d}`;
+    }
+
+    function getIstDisplayDateTime(isoStr) {
+      const dt = isoStr ? new Date(isoStr) : new Date();
+      return new Intl.DateTimeFormat('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      }).format(dt);
+    }
+
+    function peekNextInvoiceNumber() {
+      const stamp = getIstDateStamp();
+      const key = `rak_pos_seq_${stamp}`;
+      const next = (Number(localStorage.getItem(key)) || 0) + 1;
+      return `RAK-${stamp}-${String(next).padStart(3, '0')}`;
+    }
+
+    function consumeNextInvoiceNumber() {
+      const stamp = getIstDateStamp();
+      const key = `rak_pos_seq_${stamp}`;
+      const next = (Number(localStorage.getItem(key)) || 0) + 1;
+      localStorage.setItem(key, String(next));
+      return `RAK-${stamp}-${String(next).padStart(3, '0')}`;
+    }
+
+    function getRecentBills() {
+      try {
+        const raw = localStorage.getItem('rak_pos_recent_bills');
+        const list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? list : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveBillToRecentHistory(invoice) {
+      const list = getRecentBills();
+      list.unshift(invoice);
+      localStorage.setItem('rak_pos_recent_bills', JSON.stringify(list.slice(0, 40)));
+      updateRecentBillsBadge();
+    }
+
+    function updateRecentBillsBadge() {
+      const count = getRecentBills().length;
+      const el1 = document.getElementById('recentBillsCount');
+      const el2 = document.getElementById('recentBillsCountMobile');
+      if (el1) el1.textContent = String(count);
+      if (el2) el2.textContent = String(count);
+    }
+
+    function numberToIndianWords(amount) {
+      const n = Math.round(Number(amount) || 0);
+      if (n === 0) return 'Zero Rupees Only';
+      const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
+        'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+      const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+      const twoDigits = (num) => {
+        if (num < 20) return ones[num];
+        return tens[Math.floor(num / 10)] + (num % 10 ? ' ' + ones[num % 10] : '');
+      };
+      const threeDigits = (num) => {
+        if (num >= 100) {
+          return ones[Math.floor(num / 100)] + ' Hundred' + (num % 100 ? ' ' + twoDigits(num % 100) : '');
+        }
+        return twoDigits(num);
+      };
+
+      let rem = n;
+      const parts = [];
+      if (rem >= 10000000) {
+        parts.push(twoDigits(Math.floor(rem / 10000000)) + ' Crore');
+        rem %= 10000000;
+      }
+      if (rem >= 100000) {
+        parts.push(twoDigits(Math.floor(rem / 100000)) + ' Lakh');
+        rem %= 100000;
+      }
+      if (rem >= 1000) {
+        parts.push(twoDigits(Math.floor(rem / 1000)) + ' Thousand');
+        rem %= 1000;
+      }
+      if (rem > 0) {
+        parts.push(threeDigits(rem));
+      }
+      return 'Rupees ' + parts.join(' ') + ' Only';
+    }
+
+    function extractGoogleDriveId(url) {
+      const patterns = [
+        /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i,
+        /drive\.google\.com\/(?:open|uc|thumbnail)\?[^#]*\bid=([a-zA-Z0-9_-]+)/i,
+        /lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/i
+      ];
+      for (const re of patterns) {
+        const m = url.match(re);
+        if (m && m[1]) return m[1];
+      }
+      return null;
+    }
+
+    function resolveImageCandidates(rawUrl, size = 180) {
+      let cleaned = String(rawUrl || '').trim();
+      const formulaMatch = cleaned.match(/^=IMAGE\(\s*["']([^"']+)["']/i);
+      if (formulaMatch && formulaMatch[1]) cleaned = formulaMatch[1].trim();
+      if (!cleaned || cleaned === '-' || /^n\/?a$/i.test(cleaned) || /^none$/i.test(cleaned)) return [];
+
+      const candidates = [];
+      const addUnique = (u) => { if (u && !candidates.includes(u)) candidates.push(u); };
+      const driveId = extractGoogleDriveId(cleaned);
+      if (driveId) {
+        addUnique(`https://lh3.googleusercontent.com/d/${driveId}=w${size}`);
+        addUnique(`https://drive.google.com/thumbnail?id=${driveId}&sz=w${size}`);
+        addUnique(`https://drive.google.com/uc?export=view&id=${driveId}`);
+        return candidates;
+      }
+      if (/dropbox\.com\//i.test(cleaned)) {
+        addUnique(cleaned.replace(/[?&]dl=[01]/i, '').replace(/#.*$/, '') + (cleaned.includes('?') ? '&raw=1' : '?raw=1'));
+        return candidates;
+      }
+      if (/cdn\.shopify\.com\//i.test(cleaned)) {
+        if (!/[?&]width=/i.test(cleaned)) addUnique(`${cleaned}${cleaned.includes('?') ? '&' : '?'}width=${size}`);
+        addUnique(cleaned);
+        return candidates;
+      }
+      const catalogMatch = cleaned.match(/^https?:\/\/(?:www\.)?rakstore\.in(\/catalog\/.+)$/i);
+      if (catalogMatch) {
+        addUnique(`.${catalogMatch[1]}`);
+        addUnique(cleaned);
+        return candidates;
+      }
+      if (!/^https?:\/\//i.test(cleaned) && !cleaned.startsWith('data:')) {
+        addUnique(cleaned.startsWith('/') ? `.${cleaned}` : `./${cleaned}`);
+        return candidates;
+      }
+      addUnique(cleaned);
+      return candidates;
+    }
+
+    function handleThumbError(imgEl) {
+      const remaining = (imgEl.dataset.fallbacks || '').split('||').filter(Boolean);
+      if (remaining.length > 0) {
+        const nextUrl = remaining.shift();
+        imgEl.dataset.fallbacks = remaining.join('||');
+        imgEl.src = nextUrl;
+        return;
+      }
+      imgEl.classList.add('hidden');
+      const fallback = imgEl.nextElementSibling;
+      if (fallback) fallback.classList.remove('hidden');
+    }
+
+    function getCategoryIconSvg(category) {
+      const cat = String(category || '').toLowerCase();
+      if (cat.includes('badminton')) {
+        return `<svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="14.5" cy="9.5" rx="4.5" ry="6" transform="rotate(45 14.5 9.5)" /><path stroke-linecap="round" d="M10.2 13.8L4 20" /></svg>`;
+      }
+      if (cat.includes('cricket')) {
+        return `<svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.5 3.5l5 5-9.5 9.5-5-5 9.5-9.5zM6 18l-2.5 2.5" /><circle cx="17.5" cy="17.5" r="2.5" /></svg>`;
+      }
+      if (cat.includes('footwear')) {
+        return `<svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15.5V17a2 2 0 002 2h14a2 2 0 002-2v-1c0-1.5-1.2-2.6-2.7-2.8l-3.8-.5-2.6-3.7a1 1 0 00-1.5-.1L8.5 11 5.8 9.7A1 1 0 004.5 10.6L3 15.5z" /></svg>`;
+      }
+      if (cat.includes('fitness')) {
+        return `<svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12" /></svg>`;
+      }
+      return `<svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path stroke-linecap="round" d="M12 4a13 13 0 010 16M4 12h16" /></svg>`;
+    }
+
+    function normalizeCategoryName(rawCat) {
+      const cleaned = String(rawCat || '').trim();
+      if (!cleaned || cleaned === '-') return '';
+      if (cleaned.toLowerCase() === 'tabletennis') return 'Table Tennis';
+      return cleaned;
+    }
+
+    // =========================================================================
+    // INITIALIZATION & PIN GATE
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      updateHeaderModeLabel();
+      updateRecentBillsBadge();
+      renderCategoryPills();
+      renderCart();
+
+      const savedPin = sessionStorage.getItem('rak_staff_pin');
+      if (savedPin) {
+        document.getElementById('pinInput').value = savedPin;
+        handleUnlock(true);
+      }
+
+      document.getElementById('pinInput').addEventListener('keyup', (e) => {
+        if (e.key === 'Enter') handleUnlock();
+      });
+
+      // Keyboard shortcut: press '/' to jump straight to product search
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          const activeTag = document.activeElement?.tagName;
+          const wsVisible = !document.getElementById('posWorkspace').classList.contains('hidden');
+          if (wsVisible && activeTag !== 'INPUT' && activeTag !== 'TEXTAREA') {
+            e.preventDefault();
+            document.getElementById('searchInput')?.focus();
+          }
+        }
+        if (e.key === 'Escape') {
+          closeInvoiceModal();
+          closeRecentBillsModal();
+          closeSettingsModal();
+        }
+      });
+    });
+
+    function updateHeaderModeLabel() {
+      const label = document.getElementById('modeLabel');
+      const url = getActiveApiUrl();
+      if (!label) return;
+      label.textContent = url ? '· Live Sheets' : '· Demo Mode';
+    }
+
+    async function handleUnlock(silent = false) {
+      const pin = document.getElementById('pinInput').value.trim();
+      const errEl = document.getElementById('pinError');
+      const btn = document.getElementById('unlockBtn');
+
+      if (!pin) {
+        errEl.textContent = 'Please enter your 4-digit store PIN.';
+        return;
+      }
+
+      const apiUrl = getActiveApiUrl();
+      btn.disabled = true;
+      btn.textContent = 'Verifying PIN & Loading Stock...';
+      errEl.textContent = '';
+
+      try {
+        if (!apiUrl) {
+          if (pin === DEMO_PIN) {
+            sessionStorage.setItem('rak_staff_pin', pin);
+            loadItemsIntoState(SAMPLE_RAK_INVENTORY, 'Demo Mode (10 Sample SKUs)');
+            openPosWorkspace();
+            if (!silent) showToast('POS unlocked in Demo Mode (10 sample SKUs)');
+          } else {
+            errEl.textContent = 'Invalid Demo PIN. Use 2026 or set your live API URL in Settings.';
+            sessionStorage.removeItem('rak_staff_pin');
+          }
+          return;
+        }
+
+        // Primary endpoint required: ?action=fetch_inventory (with graceful fallback to staff_lookup if backend isn't updated yet)
+        let data = null;
+        let sourceLabel = 'Live Sheet (fetch_inventory)';
+
+        const [primaryRes, publicRes] = await Promise.all([
+          fetch(`${apiUrl}?action=fetch_inventory&pin=${encodeURIComponent(pin)}`, { cache: 'no-store' }),
+          fetch(`${apiUrl}?action=public_catalog`, { cache: 'no-store' }).catch(() => null)
+        ]);
+
+        let primaryJson = null;
+        try {
+          primaryJson = await primaryRes.json();
+        } catch {
+          primaryJson = null;
+        }
+
+        if (primaryJson && primaryJson.status === 'success') {
+          data = primaryJson;
+        } else if (primaryJson && /invalid.*pin/i.test(String(primaryJson.message || ''))) {
+          errEl.textContent = primaryJson.message || 'Incorrect Store PIN.';
+          sessionStorage.removeItem('rak_staff_pin');
+          return;
+        } else {
+          // Fallback to existing staff_lookup endpoint on the same Apps Script URL
+          const fallbackRes = await fetch(`${apiUrl}?action=staff_lookup&pin=${encodeURIComponent(pin)}`, { cache: 'no-store' });
+          const fallbackJson = await fallbackRes.json();
+          if (fallbackJson && fallbackJson.status === 'success') {
+            data = fallbackJson;
+            sourceLabel = 'Live Sheet (staff_lookup)';
+          } else {
+            errEl.textContent = (fallbackJson && fallbackJson.message) || 'Incorrect Store PIN.';
+            sessionStorage.removeItem('rak_staff_pin');
+            return;
+          }
+        }
+
+        // Merge image URLs from public_catalog if inventory response omits them
+        const normKey = (v) => String(v || '').trim().replace(/\s+/g, ' ').toLowerCase();
+        const imageBySku = new Map();
+        const imageByName = new Map();
+        if (publicRes && publicRes.ok) {
+          try {
+            const pubData = await publicRes.json();
+            const pubItems = Array.isArray(pubData) ? pubData : (pubData.items || pubData.products || []);
+            for (const p of pubItems) {
+              const img = String(p?.image_url || p?.image || p?.photo_url || '').trim();
+              if (!img || img === '-') continue;
+              if (p.sku_id) imageBySku.set(normKey(p.sku_id), img);
+              if (p.name) imageByName.set(normKey(p.name), img);
+            }
+          } catch {}
+        }
+
+        const rawItems = Array.isArray(data) ? data : (data.items || data.inventory || data.data || []);
+        const enriched = rawItems.map((item) => {
+          const directImg = String(item?.image_url || item?.image || item?.photo_url || '').trim();
+          const img = (directImg && directImg !== '-')
+            ? directImg
+            : (imageBySku.get(normKey(item?.sku_id)) || imageByName.get(normKey(item?.name)) || '');
+          return { ...item, image_url: img };
+        });
+
+        sessionStorage.setItem('rak_staff_pin', pin);
+        loadItemsIntoState(enriched, sourceLabel);
+        openPosWorkspace();
+        if (!silent) showToast(`POS ready — loaded ${inventoryItems.length} live SKUs`);
+      } catch (err) {
+        if (pin === DEMO_PIN) {
+          sessionStorage.setItem('rak_staff_pin', pin);
+          loadItemsIntoState(SAMPLE_RAK_INVENTORY, 'Offline Fallback (10 Sample SKUs)');
+          openPosWorkspace();
+          showToast('Offline fallback active — could not reach Apps Script');
+        } else {
+          errEl.textContent = 'Could not reach Apps Script API. Check connection or switch to Demo Mode (PIN: 2026).';
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Unlock Counter POS';
+      }
+    }
+
+    function loadItemsIntoState(rawList, sourceNote) {
+      inventoryItems = (rawList || [])
+        .filter((item) => {
+          if (!item || !item.name) return false;
+          const name = String(item.name).trim();
+          const sku = String(item.sku_id || '').trim().toUpperCase();
+          return Boolean(name && name !== '-' && !sku.includes('TOTAL') && !sku.includes('AVERAGE'));
+        })
+        .map((item, idx) => {
+          const qty = Number(item.stock_qty ?? item.Stock_Qty ?? 0) || 0;
+          const status = item.stock_status
+            || (qty <= 0 ? 'Out of Stock' : qty <= 3 ? 'Low Stock' : 'In Stock');
+          const mrp = Number(item.mrp ?? item.MRP_Incl_GST ?? 0) || 0;
+          const offer = Number(item.offer_price ?? item.Public_Offer_Price ?? mrp) || 0;
+          const minFloor = Number(item.min_floor_price ?? item.Min_Floor_Price_Incl_GST ?? 0) || 0;
+          const gstRate = normalizeGstRate(item.gst_pct ?? item.GST_Slab_Pct ?? 0.05);
+          return {
+            _idx: idx,
+            sku_id: String(item.sku_id || `SKU-${idx + 1}`).trim(),
+            name: String(item.name || '').trim(),
+            category: normalizeCategoryName(item.category),
+            brand: String(item.brand || '').trim(),
+            hsn: String(item.hsn || item.HSN_Code || '9506').trim(),
+            stock_qty: qty,
+            stock_status: status,
+            mrp,
+            offer_price: offer,
+            min_floor_price: minFloor,
+            gstRate,
+            image_url: String(item.image_url || '').trim()
+          };
+        });
+
+      // Keep in-stock items first for faster counter billing
+      inventoryItems.sort((a, b) => {
+        const aIn = a.stock_qty > 0 ? 1 : 0;
+        const bIn = b.stock_qty > 0 ? 1 : 0;
+        if (bIn !== aIn) return bIn - aIn;
+        return a._idx - b._idx;
+      });
+
+      const noteEl = document.getElementById('apiSourceNote');
+      if (noteEl) noteEl.textContent = sourceNote || '';
+
+      updateCategoriesFromItems(inventoryItems);
+      renderCatalog();
+    }
+
+    function openPosWorkspace() {
+      document.getElementById('pinGate').classList.add('hidden');
+      document.getElementById('posWorkspace').classList.remove('hidden');
+      document.getElementById('lockBtn').classList.remove('hidden');
+      document.getElementById('lockBtn').classList.add('flex');
+      document.getElementById('refreshBtn').classList.remove('hidden');
+      document.getElementById('refreshBtn').classList.add('flex');
+      document.getElementById('recentBillsBtn').classList.remove('hidden');
+      document.getElementById('recentBillsBtn').classList.add('flex');
+      document.getElementById('activeInvoicePreviewNo').textContent = peekNextInvoiceNumber();
+      renderCatalog();
+      renderCart();
+    }
+
+    function lockPos() {
+      sessionStorage.removeItem('rak_staff_pin');
+      inventoryItems = [];
+      cart = [];
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinError').textContent = '';
+      document.getElementById('posWorkspace').classList.add('hidden');
+      ['lockBtn', 'refreshBtn', 'recentBillsBtn'].forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      });
+      document.getElementById('pinGate').classList.remove('hidden');
+      renderCart();
+      showToast('POS screen locked');
+    }
+
+    async function refreshInventory() {
+      const icon = document.getElementById('refreshIcon');
+      if (icon) icon.classList.add('animate-spin');
+      await handleUnlock(true);
+      setTimeout(() => { if (icon) icon.classList.remove('animate-spin'); }, 350);
+      showToast('Inventory synced from sheet');
+    }
+
+    // =========================================================================
+    // LEFT PANEL: CATEGORY FILTERS & PRODUCT GRID
+    // =========================================================================
+    function updateCategoriesFromItems(items) {
+      const seen = new Set(BASE_CATEGORIES.map(c => c.toLowerCase()));
+      const extras = [];
+      for (const item of items) {
+        if (item.category && !seen.has(item.category.toLowerCase())) {
+          seen.add(item.category.toLowerCase());
+          extras.push(item.category);
+        }
+      }
+      extras.sort((a, b) => a.localeCompare(b));
+      categories = [...BASE_CATEGORIES, ...extras];
+      if (!categories.some(c => c.toLowerCase() === selectedCategory.toLowerCase())) {
+        selectedCategory = 'All';
+      }
+      renderCategoryPills();
+    }
+
+    function renderCategoryPills() {
+      const container = document.getElementById('categoryPills');
+      if (!container) return;
+      container.innerHTML = categories.map((cat) => {
+        const active = cat === selectedCategory;
+        const cls = active
+          ? 'bg-slate-900 text-white border-slate-900'
+          : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200';
+        return `
+          <button
+            type="button"
+            onclick="selectCategory('${escapeHtml(cat).replace(/'/g, "\\'")}')"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition whitespace-nowrap shrink-0 cursor-pointer ${cls}"
+          >
+            ${escapeHtml(cat)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderCategoryPills();
+      renderCatalog();
+    }
+
+    function renderCatalog() {
+      const grid = document.getElementById('productGrid');
+      const summary = document.getElementById('catalogSummary');
+      if (!grid) return;
+
+      const query = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
+      const inStockOnly = Boolean(document.getElementById('inStockOnlyToggle')?.checked);
+
+      const filtered = inventoryItems.filter((item) => {
+        if (inStockOnly && item.stock_qty <= 0) return false;
+        const matchesCat = selectedCategory === 'All'
+          || item.category.toLowerCase() === selectedCategory.toLowerCase();
+        const matchesQuery = !query
+          || item.name.toLowerCase().includes(query)
+          || item.sku_id.toLowerCase().includes(query)
+          || item.brand.toLowerCase().includes(query)
+          || item.category.toLowerCase().includes(query)
+          || item.hsn.toLowerCase().includes(query);
+        return matchesCat && matchesQuery;
+      });
+
+      if (summary) {
+        summary.textContent = `Showing ${filtered.length} of ${inventoryItems.length} products`;
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="sm:col-span-2 bg-white rounded-2xl border border-slate-200 p-8 text-center">
+            <p class="text-sm font-bold text-slate-800">No matching products</p>
+            <p class="text-xs text-slate-500 mt-1">Try another search keyword, HSN code, or category.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const cartQtyMap = new Map(cart.map(c => [c.sku_id, c.qty]));
+
+      grid.innerHTML = filtered.map((item) => {
+        const inCartQty = cartQtyMap.get(item.sku_id) || 0;
+        const gstPercent = Math.round(item.gstRate * 100);
+        const isOut = item.stock_qty <= 0;
+        const isLow = !isOut && item.stock_qty <= 3;
+
+        const stockTextClass = isOut
+          ? 'text-rose-600 font-semibold'
+          : isLow
+            ? 'text-amber-700 font-semibold'
+            : 'text-emerald-700 font-semibold';
+        const stockLabel = isOut ? 'Out of stock (0)' : `Stock: ${item.stock_qty}`;
+
+        const imgCandidates = resolveImageCandidates(item.image_url, 160);
+        const primaryImg = imgCandidates[0] || '';
+        const fallbacks = imgCandidates.slice(1).join('||');
+        const safeSku = escapeHtml(item.sku_id).replace(/'/g, "\\'");
+
+        return `
+          <button
+            type="button"
+            onclick="addToCart('${safeSku}')"
+            class="group text-left bg-white rounded-2xl border ${inCartQty > 0 ? 'border-blue-600 ring-1 ring-blue-600/20' : 'border-slate-200 hover:border-slate-300'} p-3.5 transition cursor-pointer flex flex-col justify-between gap-3 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          >
+            <div class="flex items-start gap-3">
+              <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center shrink-0 overflow-hidden">
+                ${primaryImg ? `
+                  <img
+                    src="${escapeHtml(primaryImg)}"
+                    data-fallbacks="${escapeHtml(fallbacks)}"
+                    alt="${escapeHtml(item.name)}"
+                    loading="lazy"
+                    referrerpolicy="no-referrer"
+                    onerror="handleThumbError(this)"
+                    class="w-full h-full object-contain p-0.5"
+                  />
+                  <div class="hidden w-full h-full flex items-center justify-center">${getCategoryIconSvg(item.category)}</div>
+                ` : getCategoryIconSvg(item.category)}
+              </div>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="text-sm font-bold text-slate-900 leading-snug line-clamp-2 group-hover:text-blue-700 transition-colors">
+                    ${escapeHtml(item.name)}
+                  </h3>
+                  ${inCartQty > 0 ? `
+                    <span class="text-xs font-extrabold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-lg shrink-0 tabular-nums">
+                      ×${inCartQty}
+                    </span>
+                  ` : ''}
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1 truncate tabular-nums">
+                  ${escapeHtml(item.sku_id)} · ${escapeHtml(item.brand || item.category || 'Sports')} · HSN ${escapeHtml(item.hsn)} · GST ${gstPercent}%
+                </p>
+              </div>
+            </div>
+
+            <div class="pt-2.5 border-t border-slate-100 flex items-end justify-between gap-2">
+              <div class="space-y-0.5 text-[11px] tabular-nums">
+                <div class="${stockTextClass}">${stockLabel}</div>
+                <div class="text-slate-500">
+                  Min Floor: <span class="font-semibold text-slate-700">${formatINRCompact(item.min_floor_price)}</span>
+                </div>
+              </div>
+
+              <div class="text-right tabular-nums shrink-0">
+                ${item.mrp > item.offer_price ? `
+                  <div class="text-[11px] text-slate-400 line-through">MRP ${formatINRCompact(item.mrp)}</div>
+                ` : ''}
+                <div class="text-base font-extrabold text-slate-900 leading-tight">
+                  ${formatINRCompact(item.offer_price)}
+                </div>
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // RIGHT PANEL: BILLING CART, PRICE OVERRIDE & GST MATH
+    // =========================================================================
+    function addToCart(skuId) {
+      const product = inventoryItems.find(i => i.sku_id === skuId);
+      if (!product) return;
+
+      const existing = cart.find(c => c.sku_id === skuId);
+      if (existing) {
+        existing.qty += 1;
+        if (product.stock_qty > 0 && existing.qty > product.stock_qty) {
+          showToast(`Note: Cart qty (${existing.qty}) exceeds sheet stock (${product.stock_qty})`);
+        }
+      } else {
+        cart.push({
+          sku_id: product.sku_id,
+          name: product.name,
+          brand: product.brand,
+          hsn: product.hsn || '9506',
+          mrp: product.mrp,
+          offer_price: product.offer_price,
+          unit_price: product.offer_price,
+          min_floor_price: product.min_floor_price,
+          gstRate: product.gstRate,
+          stock_qty: product.stock_qty,
+          qty: 1
+        });
+        if (product.stock_qty <= 0) {
+          showToast(`Added ${product.sku_id} (marked Out of Stock in sheet)`);
+        }
+      }
+
+      lastCompletedSale = false;
+      renderCart();
+      renderCatalog();
+    }
+
+    function updateCartQty(skuId, delta) {
+      const idx = cart.findIndex(c => c.sku_id === skuId);
+      if (idx === -1) return;
+      const nextQty = cart[idx].qty + delta;
+      if (nextQty <= 0) {
+        cart.splice(idx, 1);
+      } else {
+        cart[idx].qty = nextQty;
+      }
+      renderCart();
+      renderCatalog();
+    }
+
+    function removeFromCart(skuId) {
+      cart = cart.filter(c => c.sku_id !== skuId);
+      renderCart();
+      renderCatalog();
+    }
+
+    function updateCartUnitPrice(skuId, rawValue) {
+      const item = cart.find(c => c.sku_id === skuId);
+      if (!item) return;
+      const parsed = Number(rawValue);
+      item.unit_price = (Number.isFinite(parsed) && parsed >= 0) ? parsed : 0;
+      updateTotalsAndWarningsOnly();
+    }
+
+    function resetCartUnitPrice(skuId) {
+      const item = cart.find(c => c.sku_id === skuId);
+      if (!item) return;
+      item.unit_price = item.offer_price;
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      lastCompletedSale = false;
+      document.getElementById('customerName').value = '';
+      document.getElementById('customerPhone').value = '';
+      document.getElementById('customerGstin').value = '';
+      validateGstinInput();
+      document.getElementById('activeInvoicePreviewNo').textContent = peekNextInvoiceNumber();
+      renderCart();
+      renderCatalog();
+    }
+
+    function selectPaymentMode(mode) {
+      paymentMode = mode;
+      document.querySelectorAll('.pay-mode-btn').forEach((btn) => {
+        const active = btn.dataset.payMode === mode;
+        btn.className = active
+          ? 'pay-mode-btn py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer bg-slate-900 text-white shadow-xs'
+          : 'pay-mode-btn py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer text-slate-700 hover:text-slate-900';
+      });
+      syncWhatsAppLink();
+    }
+
+    function validateGstinInput() {
+      const val = (document.getElementById('customerGstin')?.value || '').trim();
+      const hint = document.getElementById('gstinHint');
+      if (!hint) return;
+      if (val.length > 0 && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(val)) {
+        hint.classList.remove('hidden');
+      } else {
+        hint.classList.add('hidden');
+      }
+    }
+
+    // Calculates exact GST-inclusive line items, totals, and HSN summary
+    function computeBillSummary(cartLines = cart) {
+      let taxableTotal = 0;
+      let cgstTotal = 0;
+      let sgstTotal = 0;
+      let grandTotal = 0;
+      let totalMrp = 0;
+      let totalQty = 0;
+      let belowFloorCount = 0;
+
+      const hsnMap = new Map();
+
+      const lines = cartLines.map((item) => {
+        const qty = Number(item.qty) || 0;
+        const unitPrice = Number(item.unit_price) || 0;
+        const gstRate = normalizeGstRate(item.gstRate);
+        const gstPctWhole = Math.round(gstRate * 100);
+        const lineTotal = round2(unitPrice * qty);
+        const taxableValue = round2(lineTotal / (1 + gstRate));
+        const totalTax = round2(lineTotal - taxableValue);
+        const cgst = round2(totalTax / 2);
+        const sgst = round2(totalTax - cgst); // preserves exact sum to paise
+        const isBelowFloor = item.min_floor_price > 0 && unitPrice < item.min_floor_price;
+        if (isBelowFloor) belowFloorCount += 1;
+
+        taxableTotal = round2(taxableTotal + taxableValue);
+        cgstTotal = round2(cgstTotal + cgst);
+        sgstTotal = round2(sgstTotal + sgst);
+        grandTotal = round2(grandTotal + lineTotal);
+        totalMrp = round2(totalMrp + (Number(item.mrp) || unitPrice) * qty);
+        totalQty += qty;
+
+        const hsnKey = `${item.hsn || '9506'}|${gstPctWhole}`;
+        const prev = hsnMap.get(hsnKey) || {
+          hsn: item.hsn || '9506',
+          gst_pct: gstPctWhole,
+          cgst_rate: gstPctWhole / 2,
+          sgst_rate: gstPctWhole / 2,
+          taxable_value: 0,
+          cgst: 0,
+          sgst: 0,
+          total_tax: 0,
+          total_value: 0
+        };
+        prev.taxable_value = round2(prev.taxable_value + taxableValue);
+        prev.cgst = round2(prev.cgst + cgst);
+        prev.sgst = round2(prev.sgst + sgst);
+        prev.total_tax = round2(prev.total_tax + totalTax);
+        prev.total_value = round2(prev.total_value + lineTotal);
+        hsnMap.set(hsnKey, prev);
+
+        return {
+          sku_id: item.sku_id,
+          name: item.name,
+          brand: item.brand,
+          hsn: item.hsn || '9506',
+          qty,
+          mrp: item.mrp,
+          offer_price: item.offer_price,
+          unit_price: unitPrice,
+          min_floor_price: item.min_floor_price,
+          below_floor: isBelowFloor,
+          gst_rate: gstRate,
+          gst_pct: gstPctWhole,
+          taxable_value: taxableValue,
+          cgst,
+          sgst,
+          total_tax: totalTax,
+          line_total: lineTotal
+        };
+      });
+
+      const totalGst = round2(cgstTotal + sgstTotal);
+      const totalSavings = Math.max(0, round2(totalMrp - grandTotal));
+
+      return {
+        lines,
+        hsnSummary: Array.from(hsnMap.values()),
+        summary: {
+          item_count: lines.length,
+          total_qty: totalQty,
+          taxable_value: taxableTotal,
+          cgst_total: cgstTotal,
+          sgst_total: sgstTotal,
+          total_gst: totalGst,
+          grand_total: grandTotal,
+          total_mrp: totalMrp,
+          total_savings: totalSavings,
+          below_floor_count: belowFloorCount
+        }
+      };
+    }
+
+    function renderCart() {
+      const container = document.getElementById('cartItemsContainer');
+      const clearBtn = document.getElementById('clearCartBtn');
+      if (!container) return;
+
+      if (cart.length === 0) {
+        container.innerHTML = `
+          <div class="px-5 py-10 text-center">
+            <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
+            </div>
+            <p class="text-sm font-semibold text-slate-700">Billing cart is empty</p>
+            <p class="text-xs text-slate-500 mt-1">Click any product on the left to add it to this GST bill.</p>
+          </div>
+        `;
+        if (clearBtn) clearBtn.classList.add('hidden');
+        updateTotalsAndWarningsOnly();
+        return;
+      }
+
+      if (clearBtn) clearBtn.classList.remove('hidden');
+
+      container.innerHTML = cart.map((item) => {
+        const safeSku = escapeHtml(item.sku_id).replace(/'/g, "\\'");
+        const gstPct = Math.round(item.gstRate * 100);
+        const lineTotal = round2(item.unit_price * item.qty);
+        const taxable = round2(lineTotal / (1 + item.gstRate));
+        const taxAmt = round2(lineTotal - taxable);
+        const isOverridden = Math.abs(item.unit_price - item.offer_price) >= 0.01;
+        const diffFloor = item.min_floor_price > 0 ? round2(item.min_floor_price - item.unit_price) : 0;
+        const isBelowFloor = diffFloor > 0;
+        const isSevereBelow = isBelowFloor && (diffFloor / item.min_floor_price > 0.05);
+        const exceedsStock = item.stock_qty > 0 && item.qty > item.stock_qty;
+
+        const priceBorderCls = isSevereBelow
+          ? 'border-rose-400 bg-rose-50/70 text-rose-900 focus:border-rose-600'
+          : isBelowFloor
+            ? 'border-amber-400 bg-amber-50/70 text-amber-900 focus:border-amber-600'
+            : 'border-slate-300 bg-white text-slate-900 focus:border-blue-600';
+
+        return `
+          <div class="px-4 py-3 space-y-2" data-cart-sku="${escapeHtml(item.sku_id)}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">${escapeHtml(item.name)}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+                  ${escapeHtml(item.sku_id)} · HSN ${escapeHtml(item.hsn)} · GST ${gstPct}% (CGST ${gstPct / 2}% + SGST ${gstPct / 2}%)
+                </p>
+              </div>
+              <button
+                type="button"
+                onclick="removeFromCart('${safeSku}')"
+                title="Remove item"
+                aria-label="Remove ${escapeHtml(item.name)}"
+                class="text-slate-400 hover:text-rose-600 p-1 rounded-lg transition cursor-pointer shrink-0"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <!-- Qty Controls -->
+              <div class="inline-flex items-center border border-slate-300 rounded-xl bg-slate-50 overflow-hidden">
+                <button
+                  type="button"
+                  onclick="updateCartQty('${safeSku}', -1)"
+                  aria-label="Decrease quantity"
+                  class="w-8 h-8 flex items-center justify-center text-slate-700 hover:bg-slate-200 font-bold text-sm cursor-pointer transition"
+                >−</button>
+                <span class="w-8 text-center text-xs font-extrabold text-slate-900 tabular-nums">${item.qty}</span>
+                <button
+                  type="button"
+                  onclick="updateCartQty('${safeSku}', 1)"
+                  aria-label="Increase quantity"
+                  class="w-8 h-8 flex items-center justify-center text-slate-700 hover:bg-slate-200 font-bold text-sm cursor-pointer transition"
+                >+</button>
+              </div>
+
+              <!-- Optional Per-Item Price Override -->
+              <div class="flex items-center gap-1.5">
+                <label class="text-[11px] font-medium text-slate-500" for="price-${escapeHtml(item.sku_id)}">Rate ₹</label>
+                <input
+                  id="price-${escapeHtml(item.sku_id)}"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value="${item.unit_price}"
+                  oninput="updateCartUnitPrice('${safeSku}', this.value)"
+                  aria-label="Unit selling price for ${escapeHtml(item.name)}"
+                  class="w-24 px-2.5 py-1.5 rounded-lg border text-xs font-bold tabular-nums focus:outline-none transition ${priceBorderCls}"
+                />
+                ${isOverridden ? `
+                  <button
+                    type="button"
+                    onclick="resetCartUnitPrice('${safeSku}')"
+                    title="Reset to offer price ${formatINRCompact(item.offer_price)}"
+                    class="text-[11px] font-semibold text-blue-700 hover:underline cursor-pointer"
+                  >Reset</button>
+                ` : ''}
+              </div>
+
+              <!-- Line Total -->
+              <div class="text-right tabular-nums ml-auto">
+                <div class="text-sm font-extrabold text-slate-900" data-line-total>${formatINR(lineTotal)}</div>
+                <div class="text-[10px] text-slate-500" data-line-tax>Taxable ${formatINR(taxable)} + GST ${formatINR(taxAmt)}</div>
+              </div>
+            </div>
+
+            <!-- Inline Floor Price / Stock Warning -->
+            <div data-floor-warn class="${isBelowFloor ? '' : 'hidden'} text-[11px] font-semibold ${isSevereBelow ? 'text-rose-700 bg-rose-50 border-rose-200' : 'text-amber-800 bg-amber-50 border-amber-200'} border rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2 tabular-nums">
+              <span>${isSevereBelow ? 'Warning: Deeply below Min Floor' : 'Caution: Below Min Floor'} (${formatINRCompact(item.min_floor_price)})</span>
+              <span>−${formatINRCompact(diffFloor)}/unit</span>
+            </div>
+            ${exceedsStock ? `
+              <div class="text-[11px] font-medium text-amber-700 tabular-nums">
+                Note: Billing ${item.qty} units, sheet shows ${item.stock_qty} in stock.
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      updateTotalsAndWarningsOnly();
+    }
+
+    // Updates inline warnings & totals without re-rendering price inputs (preserves typing cursor focus)
+    function updateTotalsAndWarningsOnly() {
+      const calc = computeBillSummary(cart);
+      const s = calc.summary;
+
+      // Update per-row line totals & floor warnings live
+      for (const line of calc.lines) {
+        const row = document.querySelector(`[data-cart-sku="${CSS.escape(line.sku_id)}"]`);
+        if (!row) continue;
+        const totalEl = row.querySelector('[data-line-total]');
+        const taxEl = row.querySelector('[data-line-tax]');
+        const warnEl = row.querySelector('[data-floor-warn]');
+        const inputEl = row.querySelector('input[type="number"]');
+        if (totalEl) totalEl.textContent = formatINR(line.line_total);
+        if (taxEl) taxEl.textContent = `Taxable ${formatINR(line.taxable_value)} + GST ${formatINR(line.total_tax)}`;
+
+        const diffFloor = line.min_floor_price > 0 ? round2(line.min_floor_price - line.unit_price) : 0;
+        const isBelow = diffFloor > 0;
+        const isSevere = isBelow && (diffFloor / line.min_floor_price > 0.05);
+
+        if (inputEl) {
+          inputEl.className = `w-24 px-2.5 py-1.5 rounded-lg border text-xs font-bold tabular-nums focus:outline-none transition ${
+            isSevere
+              ? 'border-rose-400 bg-rose-50/70 text-rose-900 focus:border-rose-600'
+              : isBelow
+                ? 'border-amber-400 bg-amber-50/70 text-amber-900 focus:border-amber-600'
+                : 'border-slate-300 bg-white text-slate-900 focus:border-blue-600'
+          }`;
+        }
+
+        if (warnEl) {
+          if (isBelow) {
+            warnEl.className = `text-[11px] font-semibold ${isSevere ? 'text-rose-700 bg-rose-50 border-rose-200' : 'text-amber-800 bg-amber-50 border-amber-200'} border rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2 tabular-nums`;
+            warnEl.innerHTML = `<span>${isSevere ? 'Warning: Deeply below Min Floor' : 'Caution: Below Min Floor'} (${formatINRCompact(line.min_floor_price)})</span><span>−${formatINRCompact(diffFloor)}/unit</span>`;
+          } else {
+            warnEl.classList.add('hidden');
+          }
+        }
+      }
+
+      // Header metadata
+      document.getElementById('cartItemMeta').textContent =
+        `${s.item_count} item${s.item_count === 1 ? '' : 's'} · ${s.total_qty} unit${s.total_qty === 1 ? '' : 's'}`;
+
+      // Cart-level floor banner
+      const floorBanner = document.getElementById('cartFloorWarningBanner');
+      const floorText = document.getElementById('cartFloorWarningText');
+      if (s.below_floor_count > 0) {
+        floorBanner.classList.remove('hidden');
+        floorText.textContent = `${s.below_floor_count} item${s.below_floor_count > 1 ? 's are' : ' is'} priced below Min Floor. Confirm discount approval before checkout.`;
+      } else {
+        floorBanner.classList.add('hidden');
+      }
+
+      // Totals ledger
+      document.getElementById('summaryTaxable').textContent = formatINR(s.taxable_value);
+      document.getElementById('summaryCgst').textContent = formatINR(s.cgst_total);
+      document.getElementById('summarySgst').textContent = formatINR(s.sgst_total);
+      document.getElementById('summaryGrandTotal').textContent = formatINR(s.grand_total);
+
+      const savingsRow = document.getElementById('summarySavingsRow');
+      if (s.total_savings > 0) {
+        savingsRow.classList.remove('hidden');
+        document.getElementById('summarySavings').textContent = formatINRCompact(s.total_savings);
+      } else {
+        savingsRow.classList.add('hidden');
+      }
+
+      // Enable/disable checkout controls
+      const hasItems = cart.length > 0;
+      document.getElementById('completeSaleBtn').disabled = !hasItems;
+      document.getElementById('printInvoiceBtn').disabled = !hasItems;
+
+      // Mobile sticky jump bar
+      const mobileBar = document.getElementById('mobileCartBar');
+      if (hasItems) {
+        mobileBar.classList.remove('hidden');
+        document.getElementById('mobileCartCount').textContent = `${s.total_qty} unit${s.total_qty === 1 ? '' : 's'} in bill`;
+        document.getElementById('mobileCartTotal').textContent = formatINR(s.grand_total);
+      } else {
+        mobileBar.classList.add('hidden');
+      }
+
+      syncWhatsAppLink();
+    }
+
+    function scrollToBillingCart() {
+      document.getElementById('billingCartPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // =========================================================================
+    // INVOICE SNAPSHOT & WHATSAPP FORMATTING
+    // =========================================================================
+    function buildInvoiceSnapshot(invoiceNoOverride = null, syncStatus = 'Draft Preview') {
+      const calc = computeBillSummary(cart);
+      const customerName = (document.getElementById('customerName')?.value || '').trim() || 'Walk-in Customer';
+      const customerPhone = (document.getElementById('customerPhone')?.value || '').trim();
+      const customerGstin = (document.getElementById('customerGstin')?.value || '').trim().toUpperCase();
+
+      return {
+        invoice_no: invoiceNoOverride || peekNextInvoiceNumber(),
+        invoice_date: new Date().toISOString(),
+        sync_status: syncStatus,
+        store: {
+          ...STORE_INFO,
+          gstin: getStoreGstin()
+        },
+        customer: {
+          name: customerName,
+          phone: customerPhone,
+          gstin: customerGstin
+        },
+        payment_mode: paymentMode,
+        items: calc.lines,
+        hsn_summary: calc.hsnSummary,
+        summary: calc.summary
+      };
+    }
+
+    function formatWhatsAppReceiptText(inv) {
+      const lines = [
+        `*${inv.store.name.toUpperCase()} — GST TAX INVOICE*`,
+        `${inv.store.address}`,
+        inv.store.gstin ? `GSTIN: ${inv.store.gstin}` : null,
+        `--------------------------------`,
+        `Invoice No: *${inv.invoice_no}*`,
+        `Date: ${getIstDisplayDateTime(inv.invoice_date)}`,
+        `Customer: ${inv.customer.name}`,
+        inv.customer.phone ? `Phone: ${inv.customer.phone}` : null,
+        inv.customer.gstin ? `Customer GSTIN: ${inv.customer.gstin}` : null,
+        `Payment: *${inv.payment_mode}*`,
+        `--------------------------------`,
+        `*ITEMS:*`
+      ].filter(Boolean);
+
+      inv.items.forEach((item, idx) => {
+        lines.push(
+          `${idx + 1}. ${item.name}`,
+          `   ${item.qty} × ${formatINR(item.unit_price)} = *${formatINR(item.line_total)}* (HSN ${item.hsn}, GST ${item.gst_pct}%)`
+        );
+      });
+
+      lines.push(
+        `--------------------------------`,
+        `Taxable Value: ${formatINR(inv.summary.taxable_value)}`,
+        `CGST: ${formatINR(inv.summary.cgst_total)}`,
+        `SGST: ${formatINR(inv.summary.sgst_total)}`,
+        `*GRAND TOTAL: ${formatINR(inv.summary.grand_total)}*`,
+        inv.summary.total_savings > 0 ? `You Saved: ${formatINRCompact(inv.summary.total_savings)} vs MRP` : null,
+        `--------------------------------`,
+        `Thank you for shopping at RAK Sports, Kondapur!`,
+        `Catalog: https://${inv.store.website}`
+      );
+
+      return lines.filter(Boolean).join('\n');
+    }
+
+    function buildWhatsAppHref(inv) {
+      const text = encodeURIComponent(formatWhatsAppReceiptText(inv));
+      const digits = String(inv.customer.phone || '').replace(/\D/g, '');
+      let waPhone = '';
+      if (digits.length === 10) {
+        waPhone = '91' + digits;
+      } else if (digits.length >= 11 && digits.length <= 13) {
+        waPhone = digits;
+      }
+      return waPhone ? `https://wa.me/${waPhone}?text=${text}` : `https://wa.me/?text=${text}`;
+    }
+
+    function syncWhatsAppLink() {
+      const btn = document.getElementById('whatsappBillBtn');
+      if (!btn) return;
+      if (cart.length === 0) {
+        btn.href = '#';
+        btn.setAttribute('aria-disabled', 'true');
+        btn.classList.add('opacity-50', 'pointer-events-none');
+        return;
+      }
+      const snapshot = buildInvoiceSnapshot();
+      btn.href = buildWhatsAppHref(snapshot);
+      btn.setAttribute('aria-disabled', 'false');
+      btn.classList.remove('opacity-50', 'pointer-events-none');
+    }
+
+    function handleWhatsAppClick(evt) {
+      if (cart.length === 0) {
+        evt.preventDefault();
+        return false;
+      }
+      syncWhatsAppLink();
+      return true;
+    }
+
+    // =========================================================================
+    // CHECKOUT: COMPLETE SALE & DEDUCT STOCK (POST ?action=record_sale)
+    // =========================================================================
+    async function completeSale() {
+      if (cart.length === 0) return;
+
+      const btn = document.getElementById('completeSaleBtn');
+      const btnText = document.getElementById('completeSaleBtnText');
+      btn.disabled = true;
+      btnText.textContent = 'Recording Sale & Deducting Stock...';
+
+      const invoiceNo = consumeNextInvoiceNumber();
+      const invoice = buildInvoiceSnapshot(invoiceNo, 'Pending Sync');
+      const apiUrl = getActiveApiUrl();
+      const pin = sessionStorage.getItem('rak_staff_pin') || '';
+
+      let syncStatus = 'Saved Locally (Offline / Test Mode)';
+      let syncNote = 'Invoice saved on this device. Backend record_sale action is not active yet.';
+
+      if (apiUrl) {
+        try {
+          // POST to ?action=record_sale with text/plain to avoid CORS OPTIONS preflight on Apps Script
+          const payload = {
+            action: 'record_sale',
+            pin,
+            ...invoice
+          };
+          const res = await fetch(`${apiUrl}?action=record_sale`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+
+          const rawText = await res.text();
+          let data = null;
+          try { data = JSON.parse(rawText); } catch { data = null; }
+
+          if (data && data.status === 'success') {
+            syncStatus = 'Synced to Google Sheet';
+            syncNote = `Sale ${invoiceNo} recorded and stock deducted in Google Sheet.`;
+          } else if (data && /invalid.*pin/i.test(String(data.message || ''))) {
+            showToast('Invalid Staff PIN — please re-unlock POS.');
+            btn.disabled = false;
+            btnText.textContent = 'Complete Sale & Deduct Stock';
+            return;
+          } else {
+            syncStatus = 'Local / Test Mode (Sheet Action Pending)';
+            syncNote = `Sale ${invoiceNo} completed locally. Deploy record_sale in Apps Script to auto-deduct Sheet stock.`;
+          }
+        } catch {
+          syncStatus = 'Offline / Test Mode';
+          syncNote = `Sale ${invoiceNo} saved offline. Invoice is ready to print or share on WhatsApp.`;
+        }
+      } else {
+        syncStatus = 'Demo Mode';
+        syncNote = `Demo sale ${invoiceNo} completed. Stock deducted locally for this session.`;
+      }
+
+      // Deduct stock immediately in local POS inventory state
+      for (const line of invoice.items) {
+        const invItem = inventoryItems.find(i => i.sku_id === line.sku_id);
+        if (invItem) {
+          invItem.stock_qty = Math.max(0, (Number(invItem.stock_qty) || 0) - line.qty);
+          invItem.stock_status = invItem.stock_qty <= 0 ? 'Out of Stock' : invItem.stock_qty <= 3 ? 'Low Stock' : 'In Stock';
+        }
+      }
+
+      invoice.sync_status = syncStatus;
+      saveBillToRecentHistory(invoice);
+      lastCompletedSale = true;
+      renderCatalog();
+      showToast(syncNote);
+
+      btn.disabled = false;
+      btnText.textContent = 'Complete Sale & Deduct Stock';
+
+      openInvoiceModal(invoice, true, syncNote);
+    }
+
+    function startNewBillAfterSale() {
+      closeInvoiceModal();
+      clearCart();
+      showToast('Ready for next customer bill');
+    }
+
+    // =========================================================================
+    // PRINT-READY GST TAX INVOICE MODAL (A4 & 80mm THERMAL)
+    // =========================================================================
+    function openInvoiceModal(invoiceObj = null, isCompleted = false, statusNote = '') {
+      const inv = invoiceObj || (cart.length > 0 ? buildInvoiceSnapshot() : null);
+      if (!inv) return;
+
+      activeInvoiceSnapshot = inv;
+      document.getElementById('invoiceSyncBadge').textContent = `· ${inv.sync_status}`;
+      document.getElementById('modalWhatsAppBtn').href = buildWhatsAppHref(inv);
+      document.getElementById('invoiceModalStatusNote').textContent = statusNote || (
+        isCompleted
+          ? `Sale ${inv.invoice_no} completed (${inv.sync_status}).`
+          : 'Draft preview — click "Complete Sale & Deduct Stock" to deduct inventory.'
+      );
+
+      const newBillBtn = document.getElementById('startNewBillBtn');
+      if (isCompleted || lastCompletedSale) {
+        newBillBtn.classList.remove('hidden');
+      } else {
+        newBillBtn.classList.add('hidden');
+      }
+
+      renderInvoiceDocument();
+      document.getElementById('invoiceModal').classList.remove('hidden');
+    }
+
+    function closeInvoiceModal() {
+      document.getElementById('invoiceModal').classList.add('hidden');
+      document.body.classList.remove('print-80mm');
+    }
+
+    function setInvoiceFormat(fmt) {
+      activeInvoiceFormat = fmt === '80mm' ? '80mm' : 'a4';
+      const a4Btn = document.getElementById('fmtA4Btn');
+      const t80Btn = document.getElementById('fmt80Btn');
+      if (activeInvoiceFormat === 'a4') {
+        a4Btn.className = 'px-2.5 py-1 rounded-md font-semibold bg-white text-slate-900 cursor-pointer transition';
+        t80Btn.className = 'px-2.5 py-1 rounded-md font-semibold text-slate-300 hover:text-white cursor-pointer transition';
+      } else {
+        t80Btn.className = 'px-2.5 py-1 rounded-md font-semibold bg-white text-slate-900 cursor-pointer transition';
+        a4Btn.className = 'px-2.5 py-1 rounded-md font-semibold text-slate-300 hover:text-white cursor-pointer transition';
+      }
+      renderInvoiceDocument();
+    }
+
+    function printActiveInvoice() {
+      if (activeInvoiceFormat === '80mm') {
+        document.body.classList.add('print-80mm');
+      } else {
+        document.body.classList.remove('print-80mm');
+      }
+      window.print();
+    }
+
+    async function copyInvoiceText() {
+      if (!activeInvoiceSnapshot) return;
+      try {
+        await navigator.clipboard.writeText(formatWhatsAppReceiptText(activeInvoiceSnapshot));
+        showToast('Formatted receipt copied to clipboard');
+      } catch {
+        showToast('Could not copy automatically');
+      }
+    }
+
+    function renderInvoiceDocument() {
+      const area = document.getElementById('invoicePrintArea');
+      const inv = activeInvoiceSnapshot;
+      if (!area || !inv) return;
+
+      if (activeInvoiceFormat === '80mm') {
+        area.className = 'bg-white border border-slate-300 rounded-lg p-4 mx-auto shadow-xs text-slate-900 w-[302px] max-w-full font-mono text-[11px] leading-snug';
+        area.innerHTML = renderThermal80mmHtml(inv);
+      } else {
+        area.className = 'bg-white border border-slate-200 rounded-xl p-5 sm:p-7 mx-auto shadow-xs text-slate-900 w-full';
+        area.innerHTML = renderA4TaxInvoiceHtml(inv);
+      }
+    }
+
+    function renderA4TaxInvoiceHtml(inv) {
+      const itemRows = inv.items.map((item, idx) => `
+        <tr class="border-b border-slate-200">
+          <td class="py-2 pr-2 text-slate-500 tabular-nums">${idx + 1}</td>
+          <td class="py-2 pr-2">
+            <div class="font-semibold text-slate-900">${escapeHtml(item.name)}</div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(item.sku_id)}</div>
+          </td>
+          <td class="py-2 px-2 text-center tabular-nums">${escapeHtml(item.hsn)}</td>
+          <td class="py-2 px-2 text-right tabular-nums">${item.qty}</td>
+          <td class="py-2 px-2 text-right tabular-nums">${formatINR(item.unit_price)}</td>
+          <td class="py-2 px-2 text-right tabular-nums">${formatINR(item.taxable_value)}</td>
+          <td class="py-2 px-2 text-right tabular-nums">
+            <div>${formatINR(item.cgst)}</div>
+            <div class="text-[10px] text-slate-500">@${item.gst_pct / 2}%</div>
+          </td>
+          <td class="py-2 px-2 text-right tabular-nums">
+            <div>${formatINR(item.sgst)}</div>
+            <div class="text-[10px] text-slate-500">@${item.gst_pct / 2}%</div>
+          </td>
+          <td class="py-2 pl-2 text-right font-bold tabular-nums">${formatINR(item.line_total)}</td>
+        </tr>
+      `).join('');
+
+      const hsnRows = inv.hsn_summary.map((h) => `
+        <tr class="border-b border-slate-200">
+          <td class="py-1.5 pr-2 font-medium tabular-nums">${escapeHtml(h.hsn)}</td>
+          <td class="py-1.5 px-2 text-right tabular-nums">${formatINR(h.taxable_value)}</td>
+          <td class="py-1.5 px-2 text-right tabular-nums">${h.cgst_rate}% · ${formatINR(h.cgst)}</td>
+          <td class="py-1.5 px-2 text-right tabular-nums">${h.sgst_rate}% · ${formatINR(h.sgst)}</td>
+          <td class="py-1.5 pl-2 text-right font-semibold tabular-nums">${formatINR(h.total_tax)}</td>
+        </tr>
+      `).join('');
+
+      return `
+        <div class="space-y-5 text-xs">
+          <!-- Store & Invoice Header -->
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b-2 border-slate-900">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">GST Tax Invoice</p>
+              <h2 class="text-xl font-extrabold text-slate-900 tracking-tight mt-0.5">${escapeHtml(inv.store.name)}</h2>
+              <p class="text-xs text-slate-700 mt-1 max-w-sm leading-relaxed">${escapeHtml(inv.store.address)}</p>
+              <p class="text-xs text-slate-600 mt-1">
+                Phone: ${escapeHtml(inv.store.phone)} · Web: ${escapeHtml(inv.store.website)}
+                ${inv.store.gstin ? ` · <strong class="text-slate-900">GSTIN: ${escapeHtml(inv.store.gstin)}</strong>` : ''}
+              </p>
+              <p class="text-[11px] text-slate-500 mt-0.5">State: ${escapeHtml(inv.store.state)} (Code: ${escapeHtml(inv.store.stateCode)})</p>
+            </div>
+
+            <div class="sm:text-right space-y-1 shrink-0 tabular-nums">
+              <div><span class="text-slate-500">Invoice No:</span> <strong class="text-slate-900">${escapeHtml(inv.invoice_no)}</strong></div>
+              <div><span class="text-slate-500">Date &amp; Time:</span> <strong class="text-slate-900">${escapeHtml(getIstDisplayDateTime(inv.invoice_date))}</strong></div>
+              <div><span class="text-slate-500">Payment Mode:</span> <strong class="text-slate-900">${escapeHtml(inv.payment_mode)}</strong></div>
+              <div><span class="text-slate-500">Place of Supply:</span> <strong class="text-slate-900">Telangana (36)</strong></div>
+            </div>
+          </div>
+
+          <!-- Bill To -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-semibold text-slate-500">Bill To:</span>
+              <span class="font-bold text-slate-900 ml-1.5">${escapeHtml(inv.customer.name)}</span>
+              ${inv.customer.phone ? `<span class="text-slate-600 ml-2 tabular-nums">· ${escapeHtml(inv.customer.phone)}</span>` : ''}
+            </div>
+            ${inv.customer.gstin ? `
+              <div class="font-mono text-xs font-semibold text-slate-800">Buyer GSTIN: ${escapeHtml(inv.customer.gstin)}</div>
+            ` : ''}
+          </div>
+
+          <!-- Itemized Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-left">
+              <thead>
+                <tr class="border-b-2 border-slate-300 text-[11px] text-slate-600">
+                  <th class="py-2 pr-2 font-bold">#</th>
+                  <th class="py-2 pr-2 font-bold">Item Description</th>
+                  <th class="py-2 px-2 font-bold text-center">HSN</th>
+                  <th class="py-2 px-2 font-bold text-right">Qty</th>
+                  <th class="py-2 px-2 font-bold text-right">Rate (Incl.)</th>
+                  <th class="py-2 px-2 font-bold text-right">Taxable</th>
+                  <th class="py-2 px-2 font-bold text-right">CGST</th>
+                  <th class="py-2 px-2 font-bold text-right">SGST</th>
+                  <th class="py-2 pl-2 font-bold text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody>${itemRows}</tbody>
+            </table>
+          </div>
+
+          <!-- HSN Summary + Grand Totals -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-5 pt-2">
+            <div class="sm:col-span-7">
+              <p class="text-[11px] font-bold text-slate-700 mb-1.5">HSN / SAC Tax Summary</p>
+              <table class="w-full border-collapse text-[11px]">
+                <thead>
+                  <tr class="border-b border-slate-300 text-slate-600">
+                    <th class="py-1 pr-2 text-left font-semibold">HSN</th>
+                    <th class="py-1 px-2 text-right font-semibold">Taxable</th>
+                    <th class="py-1 px-2 text-right font-semibold">CGST</th>
+                    <th class="py-1 px-2 text-right font-semibold">SGST</th>
+                    <th class="py-1 pl-2 text-right font-semibold">Total Tax</th>
+                  </tr>
+                </thead>
+                <tbody>${hsnRows}</tbody>
+              </table>
+              <p class="text-[11px] text-slate-600 mt-3">
+                <strong class="text-slate-800">Amount in Words:</strong> ${escapeHtml(numberToIndianWords(inv.summary.grand_total))}
+              </p>
+            </div>
+
+            <div class="sm:col-span-5 space-y-1.5 bg-slate-50 border border-slate-200 rounded-xl p-3.5 tabular-nums">
+              <div class="flex justify-between text-slate-600">
+                <span>Taxable Value</span>
+                <span class="font-semibold text-slate-900">${formatINR(inv.summary.taxable_value)}</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>CGST Total</span>
+                <span class="font-semibold text-slate-900">${formatINR(inv.summary.cgst_total)}</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>SGST Total</span>
+                <span class="font-semibold text-slate-900">${formatINR(inv.summary.sgst_total)}</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>Total GST</span>
+                <span class="font-semibold text-slate-900">${formatINR(inv.summary.total_gst)}</span>
+              </div>
+              <div class="pt-2 mt-2 border-t border-slate-300 flex justify-between text-base font-extrabold text-slate-900">
+                <span>Grand Total</span>
+                <span>${formatINR(inv.summary.grand_total)}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer Signatory -->
+          <div class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row justify-between gap-4 text-[11px] text-slate-500">
+            <div>
+              <p class="font-semibold text-slate-700">Terms &amp; Conditions</p>
+              <p>1. Goods once sold can be exchanged within 7 days in unused condition with original bill.</p>
+              <p>2. All disputes subject to Hyderabad jurisdiction. Computer-generated GST invoice.</p>
+            </div>
+            <div class="sm:text-right shrink-0">
+              <p class="font-bold text-slate-800">For ${escapeHtml(inv.store.name)}</p>
+              <p class="mt-6 text-slate-500">Authorized Signatory</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderThermal80mmHtml(inv) {
+      const itemsHtml = inv.items.map((item) => `
+        <div class="py-1.5 border-b border-dashed border-slate-300">
+          <div class="font-bold text-slate-900">${escapeHtml(item.name)}</div>
+          <div class="flex justify-between text-[10px] text-slate-700 mt-0.5 tabular-nums">
+            <span>${item.qty} × ${formatINR(item.unit_price)} (HSN ${escapeHtml(item.hsn)}, ${item.gst_pct}%)</span>
+            <span class="font-bold text-slate-900">${formatINR(item.line_total)}</span>
+          </div>
+        </div>
+      `).join('');
+
+      const hsnHtml = inv.hsn_summary.map((h) => `
+        <div class="flex justify-between text-[10px] tabular-nums">
+          <span>HSN ${escapeHtml(h.hsn)} (${h.gst_pct}%)</span>
+          <span>Tax ${formatINR(h.taxable_value)} | C:${formatINR(h.cgst)} S:${formatINR(h.sgst)}</span>
+        </div>
+      `).join('');
+
+      return `
+        <div class="space-y-2">
+          <div class="text-center border-b border-dashed border-slate-400 pb-2">
+            <div class="text-sm font-extrabold uppercase">${escapeHtml(inv.store.name)}</div>
+            <div class="text-[10px] text-slate-700 mt-0.5">${escapeHtml(inv.store.address)}</div>
+            <div class="text-[10px] text-slate-700">Ph: ${escapeHtml(inv.store.phone)}</div>
+            ${inv.store.gstin ? `<div class="text-[10px] font-bold">GSTIN: ${escapeHtml(inv.store.gstin)}</div>` : ''}
+            <div class="text-[10px] font-bold mt-1">GST TAX INVOICE</div>
+          </div>
+
+          <div class="text-[10px] space-y-0.5 border-b border-dashed border-slate-400 pb-2 tabular-nums">
+            <div class="flex justify-between"><span>Bill: ${escapeHtml(inv.invoice_no)}</span><span>Pay: ${escapeHtml(inv.payment_mode)}</span></div>
+            <div>Date: ${escapeHtml(getIstDisplayDateTime(inv.invoice_date))}</div>
+            <div>Cust: ${escapeHtml(inv.customer.name)}${inv.customer.phone ? ` (${escapeHtml(inv.customer.phone)})` : ''}</div>
+            ${inv.customer.gstin ? `<div>GSTIN: ${escapeHtml(inv.customer.gstin)}</div>` : ''}
+          </div>
+
+          <div>${itemsHtml}</div>
+
+          <div class="space-y-0.5 pt-1 border-b border-dashed border-slate-400 pb-2 tabular-nums">
+            <div class="flex justify-between"><span>Taxable Value</span><span>${formatINR(inv.summary.taxable_value)}</span></div>
+            <div class="flex justify-between"><span>CGST</span><span>${formatINR(inv.summary.cgst_total)}</span></div>
+            <div class="flex justify-between"><span>SGST</span><span>${formatINR(inv.summary.sgst_total)}</span></div>
+            <div class="flex justify-between text-xs font-extrabold pt-1 border-t border-slate-300">
+              <span>GRAND TOTAL</span>
+              <span>${formatINR(inv.summary.grand_total)}</span>
+            </div>
+          </div>
+
+          <div class="space-y-0.5 border-b border-dashed border-slate-400 pb-2">
+            <div class="text-[10px] font-bold">HSN Tax Split:</div>
+            ${hsnHtml}
+          </div>
+
+          <div class="text-center text-[10px] text-slate-700 pt-1">
+            <div>Thank you for shopping at RAK Sports!</div>
+            <div>${escapeHtml(inv.store.website)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // RECENT BILLS & SETTINGS MODALS
+    // =========================================================================
+    function openRecentBillsModal() {
+      const list = getRecentBills();
+      const container = document.getElementById('recentBillsList');
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="p-8 text-center text-xs text-slate-500">
+            No bills completed on this device yet. Completed sales will appear here for reprint or WhatsApp sharing.
+          </div>
+        `;
+      } else {
+        container.innerHTML = list.map((bill, idx) => `
+          <div class="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50">
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-bold text-slate-900 tabular-nums">${escapeHtml(bill.invoice_no)} · ${formatINR(bill.summary.grand_total)}</div>
+              <div class="text-[11px] text-slate-500 truncate mt-0.5">
+                ${escapeHtml(bill.customer.name)} · ${escapeHtml(bill.payment_mode)} · ${escapeHtml(getIstDisplayDateTime(bill.invoice_date))}
+              </div>
+              <div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(bill.sync_status || '')}</div>
+            </div>
+            <button
+              type="button"
+              onclick="viewSavedBill(${idx})"
+              class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer shrink-0"
+            >
+              Open
+            </button>
+          </div>
+        `).join('');
+      }
+      document.getElementById('recentBillsModal').classList.remove('hidden');
+    }
+
+    function viewSavedBill(index) {
+      const list = getRecentBills();
+      if (!list[index]) return;
+      closeRecentBillsModal();
+      openInvoiceModal(list[index], false, `Archived bill ${list[index].invoice_no} (${list[index].sync_status || 'Saved'}).`);
+    }
+
+    function closeRecentBillsModal() {
+      document.getElementById('recentBillsModal').classList.add('hidden');
+    }
+
+    function openSettingsModal() {
+      document.getElementById('apiUrlInput').value = getActiveApiUrl();
+      document.getElementById('storeGstinInput').value = getStoreGstin();
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function saveSettings() {
+      const rawUrl = document.getElementById('apiUrlInput').value.trim();
+      const rawGstin = document.getElementById('storeGstinInput').value.trim().toUpperCase();
+      if (rawUrl && !/^https:\/\/script\.google\.com\//i.test(rawUrl)) {
+        showToast('Please enter a valid Google Apps Script https://script.google.com/... URL');
+        return;
+      }
+      localStorage.setItem('rak_apps_script_url', rawUrl);
+      localStorage.setItem('rak_store_gstin', rawGstin);
+      updateHeaderModeLabel();
+      closeSettingsModal();
+      showToast('POS settings saved');
+      if (sessionStorage.getItem('rak_staff_pin')) {
+        handleUnlock(true);
+      }
+    }
+
+    function resetToDemoMode() {
+      localStorage.setItem('rak_apps_script_url', '');
+      document.getElementById('apiUrlInput').value = '';
+      updateHeaderModeLabel();
+      closeSettingsModal();
+      showToast('Switched to offline Demo Mode (PIN: 2026)');
+    }
+
+    // =========================================================================
+    // TOAST NOTIFICATION
+    // =========================================================================
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      const text = document.getElementById('toastMessage');
+      if (!banner || !text) return;
+      text.textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => banner.classList.add('hidden'), 3600);
+    }
+
+    function hideToast() {
+      document.getElementById('toastBanner')?.classList.add('hidden');
+    }
+  </script>
+</body>
+</html>

@@ -9,6 +9,7 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const INDEX_HTML = path.join(__dirname, 'index.html');
 const STAFF_HTML = path.join(__dirname, 'staff.html');
+const POS_HTML = path.join(__dirname, 'pos.html');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
 const ROOT_PUBLIC_FILES = new Map([
@@ -35,6 +36,10 @@ app.use(express.static(PUBLIC_DIR));
 
 app.get(['/staff', '/staff.html'], (_req, res) => {
   res.sendFile(STAFF_HTML);
+});
+
+app.get(['/pos', '/pos.html'], (_req, res) => {
+  res.sendFile(POS_HTML);
 });
 
 app.get(['/', '/index.html'], (_req, res) => {
